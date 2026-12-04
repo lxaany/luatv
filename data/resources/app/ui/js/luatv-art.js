@@ -119,8 +119,9 @@
     if (memo[id]) return memo[id];
     try {
       var saved = JSON.parse(localStorage.getItem(MAP_PREFIX + id) || "null");
-      if (saved && (saved.p || saved.b || Date.now() - saved.t < MISS_TTL)) {
-        return (memo[id] = Promise.resolve(saved.p || saved.b ? { poster: saved.p, backdrop: saved.b } : null));
+      // Las entradas viejas no tenían el id de TMDB (hace falta para sinopsis y puntajes): se vuelven a buscar
+      if (saved && ((saved.p || saved.b) && saved.i || (!saved.p && !saved.b && Date.now() - saved.t < MISS_TTL))) {
+        return (memo[id] = Promise.resolve(saved.p || saved.b ? { poster: saved.p, backdrop: saved.b, id: saved.i, media: saved.m } : null));
       }
     } catch (_) {}
     var p = limited(function () {
@@ -137,8 +138,9 @@
         return r;
       });
     }).then(function (r) {
-      var out = r ? { poster: r.poster_path || "", backdrop: r.backdrop_path || "" } : null;
-      try { localStorage.setItem(MAP_PREFIX + id, JSON.stringify({ p: out && out.poster, b: out && out.backdrop, t: Date.now() })); } catch (_) {}
+      var media = r ? (kind === "multi" ? (r.media_type === "tv" ? "tv" : "movie") : kind) : "";
+      var out = r ? { poster: r.poster_path || "", backdrop: r.backdrop_path || "", id: r.id, media: media } : null;
+      try { localStorage.setItem(MAP_PREFIX + id, JSON.stringify({ p: out && out.poster, b: out && out.backdrop, i: out && out.id, m: media, t: Date.now() })); } catch (_) {}
       return out;
     }, function (err) {
       delete memo[id];          // error de red o de clave: no se guarda como "no encontrado"
@@ -153,6 +155,160 @@
   }
   function backdropFor(item) {
     return lookup(item).then(function (r) { return r && r.backdrop ? IMG + "w1280" + r.backdrop : ""; }, function () { return ""; });
+  }
+
+  /* ---------------------------------------------------------------------
+     Sinopsis, puntajes y tráileres (TMDB en español + IMDb vía OMDb)
+     --------------------------------------------------------------------- */
+  var DET_PREFIX = "luatv.tmdbd.v1:";
+  var OMDB_PREFIX = "luatv.omdb.v1:";
+  var OMDB_LS = "luatv.omdbKey";
+  var DET_TTL = 7 * 24 * 3600 * 1000;
+  var detMemo = {};
+  function getOmdbKey() { try { return (localStorage.getItem(OMDB_LS) || "").trim(); } catch (_) { return ""; } }
+  function setOmdbKey(k) { try { if (k) localStorage.setItem(OMDB_LS, k); else localStorage.removeItem(OMDB_LS); } catch (_) {} }
+  function readCache(key) {
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); return v && Date.now() - v.t < DET_TTL ? v : null; } catch (_) { return null; }
+  }
+  function writeCache(key, v) { v.t = Date.now(); try { localStorage.setItem(key, JSON.stringify(v)); } catch (_) {} }
+
+  function pickTrailers(videos) {
+    var list = (videos && videos.results || []).filter(function (v) { return v && v.site === "YouTube" && v.key && /Trailer|Teaser/i.test(v.type); });
+    list.sort(function (a, b) {
+      var sa = (a.iso_639_1 === "es" ? 0 : 2) + (a.type === "Trailer" ? 0 : 1) + (a.official ? 0 : 0.5);
+      var sb = (b.iso_639_1 === "es" ? 0 : 2) + (b.type === "Trailer" ? 0 : 1) + (b.official ? 0 : 0.5);
+      return sa - sb;
+    });
+    return list.slice(0, 3).map(function (v) { return v.key; });
+  }
+
+  /** { overview, vote, votes, imdb, trailers[], genres[], runtime, tagline } o null. */
+  function detailsFor(item) {
+    if (!enabled()) return Promise.resolve(null);
+    return lookup(item).then(function (r) {
+      if (!r || !r.id) return null;
+      var media = r.media === "tv" ? "tv" : "movie";
+      var ck = DET_PREFIX + media + r.id;
+      if (detMemo[ck]) return detMemo[ck];
+      var saved = readCache(ck);
+      if (saved) return (detMemo[ck] = Promise.resolve(saved));
+      var p = limited(function () {
+        return request("/" + media + "/" + r.id, {
+          language: "es-MX", append_to_response: "videos,external_ids", include_video_language: "es,en,null"
+        }).then(function (d) {
+          var out = {
+            overview: d.overview || "", vote: Number(d.vote_average) || 0, votes: Number(d.vote_count) || 0,
+            imdb: d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || "",
+            trailers: pickTrailers(d.videos),
+            genres: (d.genres || []).map(function (g) { return g.name; }),
+            runtime: d.runtime || (d.episode_run_time && d.episode_run_time[0]) || 0,
+            tagline: d.tagline || ""
+          };
+          if (out.overview) return out;
+          // Sin sinopsis en español latino: probar español de España
+          return request("/" + media + "/" + r.id, { language: "es-ES" }).then(function (d2) {
+            out.overview = d2.overview || "";
+            return out;
+          }, function () { return out; });
+        });
+      }).then(function (out) { writeCache(ck, out); return out; }, function (err) { delete detMemo[ck]; throw err; });
+      detMemo[ck] = p;
+      return p;
+    }).catch(function () { return null; });
+  }
+
+  /** Puntaje de IMDb y otros (Rotten Tomatoes, Metacritic) con la clave de OMDb del usuario. */
+  function omdbFor(imdbId) {
+    var key = getOmdbKey();
+    if (!key || !imdbId) return Promise.resolve(null);
+    var ck = OMDB_PREFIX + imdbId;
+    var saved = readCache(ck);
+    if (saved) return Promise.resolve(saved);
+    return fetch("https://www.omdbapi.com/?i=" + encodeURIComponent(imdbId) + "&apikey=" + encodeURIComponent(key))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || j.Response === "False") throw new Error(j && j.Error || "OMDb");
+        var out = { imdb: j.imdbRating && j.imdbRating !== "N/A" ? j.imdbRating : "", votes: j.imdbVotes && j.imdbVotes !== "N/A" ? j.imdbVotes : "" };
+        (j.Ratings || []).forEach(function (x) {
+          if (/Rotten/i.test(x.Source)) out.rt = x.Value;
+          if (/Metacritic/i.test(x.Source)) out.mc = x.Value.replace(/\/100$/, "");
+        });
+        writeCache(ck, out);
+        return out;
+      }).catch(function () { return null; });
+  }
+
+  function trailerFor(item) {
+    return detailsFor(item).then(function (d) { return d && d.trailers && d.trailers[0] || ""; });
+  }
+
+  // Pantalla de detalle: sinopsis completa en español y puntajes reales
+  var detSeq = 0;
+  function applyDetail() {
+    var scr = document.getElementById("screen-detail");
+    var x = window.__xuper && window.__xuper.state;
+    var item = x && x.detail;
+    if (!scr || !scr.classList.contains("is-active") || !item || !enabled()) return;
+    var id = String(item.id);
+    var row0 = scr.querySelector(".detail-badge-year, .detail-badge");
+    row0 = row0 && row0.parentNode;
+    var txt0 = scr.querySelector(".detail-synopsis .text");
+    // Ya aplicado a este título: no repetir (evita un ciclo con el observador)
+    if (row0 && row0.dataset.luaRated === id && txt0 && txt0.dataset.luaFor === id) return;
+    if (row0 && row0.dataset.luaRated && row0.dataset.luaRated !== id) {
+      Array.prototype.forEach.call(row0.querySelectorAll(".lua-rating"), function (n) { n.remove(); });
+      delete row0.dataset.luaRated;
+      var sc0 = scr.querySelector(".detail-score.lua-hidden");
+      if (sc0) sc0.classList.remove("lua-hidden");
+    }
+    var seq = ++detSeq;
+    detailsFor(item).then(function (d) {
+      if (seq !== detSeq || !scr.classList.contains("is-active")) return;
+      if (!d) { if (row0) row0.dataset.luaRated = id; if (txt0) txt0.dataset.luaFor = id; return; }
+      var txt = scr.querySelector(".detail-synopsis .text");
+      if (txt && d.overview && txt.dataset.luaFor !== String(item.id)) {
+        var cur = (txt.textContent || "").trim();
+        // La de TMDB reemplaza a la del catálogo si es más completa o la original está vacía/en otro idioma
+        if (d.overview.length > cur.length * 0.8 || cur.length < 40) {
+          txt.dataset.luaOrig = cur;
+          txt.textContent = d.overview;
+        }
+        txt.dataset.luaFor = String(item.id);
+      }
+      return omdbFor(d.imdb).then(function (o) {
+        if (seq !== detSeq) return;
+        var row = scr.querySelector(".detail-badge-year, .detail-badge");
+        row = row && row.parentNode;
+        if (!row || row.dataset.luaRated === id) return;
+        row.dataset.luaRated = id;
+        Array.prototype.forEach.call(row.querySelectorAll(".lua-rating"), function (n) { n.remove(); });
+        function badge(label, val, title) {
+          var b = el("span", "detail-badge lua-rating");
+          b.appendChild(el("b", "", label));
+          b.appendChild(document.createTextNode(" " + val));
+          if (title) b.title = title;
+          row.insertBefore(b, row.firstChild);
+        }
+        if (o && o.mc) badge("Metacritic", o.mc, "Puntaje de la crítica (Metacritic)");
+        if (o && o.rt) badge("Rotten", o.rt, "Rotten Tomatoes");
+        if (d.vote && d.votes >= 5) badge("TMDB", d.vote.toFixed(1), d.votes + " votos en TMDB");
+        if (o && o.imdb) badge("IMDb", o.imdb, (o.votes ? o.votes + " votos" : "") + " en IMDb");
+        var sc = scr.querySelector(".detail-score");
+        if (sc) sc.classList.toggle("lua-hidden", !!((o && o.imdb) || (d.vote && d.votes >= 5)));
+      });
+    });
+  }
+  function startDetail() {
+    var scr = document.getElementById("screen-detail");
+    if (!scr) return;
+    var t = null;
+    new MutationObserver(function (recs) {
+      for (var i = 0; i < recs.length; i++) {
+        var n = recs[i].target;
+        if (n.classList && (n.classList.contains("lua-rating") || n.classList.contains("lua-resume"))) continue;
+        clearTimeout(t); t = setTimeout(applyDetail, 120); return;
+      }
+    }).observe(scr, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
   }
 
   /** Cambia la imagen y vuelve a la original si la de TMDB falla. */
@@ -257,7 +413,7 @@
 
   function coversPanel() {
     var panel = el("div", "settings-panel lua-panel lua-covers-panel");
-    panel.appendChild(el("div", "lua-title", "Portadas e imágenes"));
+    panel.appendChild(el("div", "lua-title", "Portadas e información"));
     panel.appendChild(el("p", "lua-sub",
       "Con una clave de TMDB (The Movie Database), las portadas y los fondos se descargan desde sus servidores, " +
       "que son más rápidos y tienen mejor calidad. Sin clave, LuaTV usa las imágenes del catálogo como siempre."));
@@ -269,7 +425,7 @@
     input.type = "password";
     input.autocomplete = "off";
     input.spellcheck = false;
-    input.placeholder = "Pegá tu API Key (v3) o tu token de lectura (v4)";
+    input.placeholder = "Pega tu API Key (v3) o tu token de lectura (v4)";
     input.value = getKey();
     input._activate = function () { try { input.focus(); } catch (_) {} };
     // Mientras se escribe, las teclas no deben mover la navegación de la app.
@@ -301,7 +457,7 @@
         setStatus("Clave válida y guardada. Las portadas nuevas se cargan desde TMDB.", "ok");
         watch(document.getElementById("app") || document.body);
       }, function (err) {
-        setStatus("TMDB rechazó la clave (" + (err && err.message || err) + "). Revisala; mientras tanto se usan las imágenes del servidor.", "error");
+        setStatus("TMDB rechazó la clave (" + (err && err.message || err) + "). Revísala; mientras tanto se usan las imágenes del servidor.", "error");
         setKey("");
       });
     }
@@ -314,6 +470,42 @@
       "Los cambios se ven en las portadas que se carguen a partir de ahora.");
     box.appendChild(help);
     panel.appendChild(box);
+
+    // IMDb: no tiene API pública; OMDb devuelve sus puntajes con una clave gratuita
+    var om = el("div", "lua-card");
+    om.appendChild(el("div", "lua-label", "Puntajes de IMDb (opcional)"));
+    om.appendChild(el("p", "lua-sub", "Con una clave de OMDb, el detalle muestra el puntaje de IMDb, Rotten Tomatoes y Metacritic. " +
+      "Con la clave de TMDB ya se muestran la sinopsis completa en español y el puntaje de TMDB."));
+    var orow = el("div", "lua-row");
+    var oin = el("input", "lua-input focusable");
+    oin.type = "password"; oin.autocomplete = "off"; oin.spellcheck = false;
+    oin.placeholder = "Clave de OMDb (8 caracteres)";
+    oin.value = getOmdbKey();
+    oin._activate = function () { try { oin.focus(); } catch (_) {} };
+    var ost = el("div", "lua-status");
+    function oStatus(t, k) { ost.textContent = t; ost.className = "lua-status" + (k ? " is-" + k : ""); }
+    function oSave() {
+      var v = (oin.value || "").trim();
+      if (!v) { setOmdbKey(""); oStatus("Sin clave de OMDb: no se muestran puntajes de IMDb.", ""); return; }
+      oStatus("Comprobando la clave…", "");
+      fetch("https://www.omdbapi.com/?i=tt0111161&apikey=" + encodeURIComponent(v)).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.Response === "True") { setOmdbKey(v); oStatus("Clave válida: los puntajes de IMDb aparecen en el detalle.", "ok"); }
+        else oStatus("OMDb rechazó la clave (" + (j && j.Error || "error") + ").", "error");
+      }, function () { oStatus("No se pudo contactar a OMDb. Revisa la conexión.", "error"); });
+    }
+    oin.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); oSave(); oin.blur(); }
+      else if (ev.key === "Escape") oin.blur();
+      ev.stopPropagation();
+    });
+    orow.appendChild(oin);
+    orow.appendChild(button("Guardar y probar", "lua-btn-primary", oSave));
+    orow.appendChild(button("Quitar", "", function () { oin.value = ""; setOmdbKey(""); oStatus("Sin clave de OMDb: no se muestran puntajes de IMDb.", ""); }));
+    om.appendChild(orow);
+    om.appendChild(ost);
+    om.appendChild(el("p", "lua-help", "La clave se pide gratis en omdbapi.com (opción FREE, 1000 consultas por día). Se guarda solo en esta PC y cada título se consulta una vez por semana."));
+    oStatus(getOmdbKey() ? "Clave de OMDb guardada." : "Sin clave de OMDb: no se muestran puntajes de IMDb.", getOmdbKey() ? "ok" : "");
+    panel.appendChild(om);
 
     var cache = el("div", "lua-card");
     cache.appendChild(el("div", "lua-label", "Caché de imágenes"));
@@ -384,10 +576,18 @@
   }
 
   window.LuaSettings = {
-    icon: function (id) { return ICONS[id] || ""; },
+    icon: function (id) {
+      var p = window.LuaKit && window.LuaKit.panels[id];
+      return ICONS[id] || (p && p.icon) || "";
+    },
     extend: function (nt) {
       try { nt.covers = coversPanel(); } catch (e) { console.error("[LuaTV] panel portadas", e); }
       try { nt.about = aboutPanel(); } catch (e) { console.error("[LuaTV] panel acerca de", e); }
+      // Paneles registrados por las demás funciones (guía, perfiles, accesibilidad...)
+      var reg = window.LuaKit ? window.LuaKit.panels : {};
+      Object.keys(reg).forEach(function (id) {
+        try { nt[id] = reg[id].factory(); } catch (e) { console.error("[LuaTV] panel " + id, e); }
+      });
     }
   };
 
@@ -395,9 +595,13 @@
     enabled: enabled,
     posterFor: posterFor,
     backdropFor: backdropFor,
-    swapImage: swapImage
+    swapImage: swapImage,
+    details: detailsFor,
+    omdb: omdbFor,
+    trailerFor: trailerFor
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startPosters);
-  else startPosters();
+  function start() { startPosters(); startDetail(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();

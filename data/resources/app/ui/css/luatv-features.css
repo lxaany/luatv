@@ -1,0 +1,341 @@
+/* =========================================================================
+   LuaTV — estilos de las funciones nuevas (progreso, episodios, guía,
+   perfiles, búsqueda, mini reproductor, accesibilidad). Lienzo 1920x1080.
+   ========================================================================= */
+
+/* ---- Barra de avance en pósters ---- */
+html body #app .poster .lua-progress {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; height: 6px; z-index: 6;
+  border-radius: 3px; background: rgba(255,255,255,.28); overflow: hidden; pointer-events: none;
+  box-shadow: 0 1px 6px rgba(0,0,0,.6);
+}
+html body #app .poster .lua-progress i { display: block; height: 100%; width: 0; background: #fff; border-radius: 3px; }
+
+/* ---- Reanudar en el detalle ---- */
+html body #screen-detail .lua-resume {
+  display: flex; align-items: center; gap: 14px; margin-left: 14px; align-self: center;
+  font-family: var(--pc-font); font-size: 19px; color: var(--pc-text-2, #b3b3b3); white-space: nowrap;
+}
+html body #screen-detail .lua-resume-bar { width: 160px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+html body #screen-detail .lua-resume-bar i { display: block; height: 100%; background: #fff; }
+
+/* ---- Siguiente episodio ---- */
+html body #screen-player .lua-next {
+  position: absolute; right: 60px; bottom: 190px; z-index: 40;
+  width: 460px; padding: 26px 28px;
+  border-radius: 10px; background: rgba(12,12,12,.92); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  font-family: var(--pc-font); color: #fff;
+  opacity: 0; transform: translateY(20px); pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+}
+html body #screen-player .lua-next.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.lua-next-kicker { font-size: 17px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #b3b3b3; }
+.lua-next-title { margin-top: 8px; font-size: 26px; font-weight: 800; line-height: 32px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lua-next-actions { margin-top: 20px; display: flex; gap: 12px; }
+.lua-next-actions button {
+  height: 54px; padding: 0 22px; border: 0; border-radius: 6px; cursor: pointer;
+  font-family: var(--pc-font); font-size: 20px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.lua-next-play { position: relative; overflow: hidden; background: #fff; color: #0a0a0a; }
+.lua-next-play .lua-next-ring {
+  position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--lua-next-p, 0) * 100%);
+  background: rgba(0,0,0,.14); transition: width 1s linear;
+}
+.lua-next-play .lua-next-label { position: relative; }
+.lua-next-cancel { background: rgba(255,255,255,.14); color: #fff; }
+.lua-next-actions button:hover, .lua-next-actions button.is-focused { box-shadow: 0 0 0 3px rgba(255,255,255,.85); }
+
+/* ---- Saltar intro ---- */
+html body #screen-player .lua-skip-intro {
+  position: absolute; right: 60px; bottom: 190px; z-index: 39;
+  height: 56px; padding: 0 26px; border-radius: 6px; cursor: pointer;
+  border: 2px solid rgba(255,255,255,.85); background: rgba(10,10,10,.7); color: #fff;
+  font-family: var(--pc-font); font-size: 21px; font-weight: 700;
+  opacity: 0; pointer-events: none; transition: opacity .25s ease, background-color .15s ease;
+}
+html body #screen-player .lua-skip-intro.is-shown { opacity: 1; pointer-events: auto; }
+html body #screen-player .lua-skip-intro:hover,
+html body #screen-player .lua-skip-intro.is-focused { background: #fff; color: #0a0a0a; }
+html body #screen-player .lua-next.is-shown ~ .lua-skip-intro { display: none; }
+
+/* ---- "Continuar viendo" de app.js: barra abajo, como en los demás pósters ---- */
+html body #app .history-rail-card .history-rail-bar { position: absolute !important; left: 10px !important; right: 10px !important; width: auto !important; z-index: 6 !important; top: auto !important; bottom: 10px !important; height: 6px !important; border-radius: 3px !important; overflow: hidden !important; }
+html body #app .history-rail-card .history-rail-fill { border-radius: 3px !important; height: 100% !important; }
+html body #app .history-rail-card .history-rail-badge { position: absolute !important; z-index: 6 !important; width: auto !important; padding: 2px 8px !important; top: auto !important; bottom: 26px !important; left: 10px !important; right: auto !important; }
+
+/* =========================================================================
+   Controles de los paneles de Ajustes (LuaKit)
+   ========================================================================= */
+.lua-panel .lua-opt { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.lua-panel .lua-opt:last-of-type { border-bottom: 0; }
+.lua-panel .lua-opt-text { min-width: 0; }
+.lua-panel .lua-opt-label { font-size: 23px; font-weight: 700; color: #fff; }
+.lua-panel .lua-opt-desc { font-size: 18px; color: #9a9a9a; margin-top: 4px; line-height: 1.4; }
+.lua-panel .lua-switch {
+  flex: none; position: relative; width: 74px; height: 40px; border-radius: 20px; border: 2px solid rgba(255,255,255,.35);
+  background: rgba(255,255,255,.08); cursor: pointer; padding: 0; transition: background-color .15s ease, border-color .15s ease;
+}
+.lua-panel .lua-switch-knob { position: absolute; top: 4px; left: 4px; width: 28px; height: 28px; border-radius: 50%; background: #9a9a9a; transition: transform .15s ease, background-color .15s ease; }
+.lua-panel .lua-switch.is-on { background: #fff; border-color: #fff; }
+.lua-panel .lua-switch.is-on .lua-switch-knob { transform: translateX(34px); background: #0a0a0a; }
+.lua-panel .lua-switch.is-focused, .lua-panel .lua-switch:focus-visible { box-shadow: 0 0 0 3px #141414, 0 0 0 6px #fff; }
+.lua-panel .lua-seg { display: flex; flex: none; gap: 6px; padding: 5px; border-radius: 10px; background: rgba(255,255,255,.07); flex-wrap: wrap; justify-content: flex-end; }
+.lua-panel .lua-seg-btn {
+  height: 46px; padding: 0 20px; border: 0; border-radius: 7px; cursor: pointer; background: transparent; color: #cfcfcf;
+  font-family: var(--pc-font); font-size: 19px; font-weight: 700;
+}
+.lua-panel .lua-seg-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+.lua-panel .lua-seg-btn.is-on { background: #fff; color: #0a0a0a; }
+html body .lua-panel .lua-seg-btn.is-on, html body .lua-panel .lua-seg-btn.is-on.is-focused { background: #fff !important; color: #0a0a0a !important; -webkit-text-fill-color: #0a0a0a; }
+.lua-panel .lua-seg-btn.is-focused, .lua-panel .lua-seg-btn:focus-visible { box-shadow: 0 0 0 3px #fff; }
+.lua-panel .lua-input.lua-input-wide { flex: 1 1 640px; min-width: 420px; }
+
+/* Puntajes en el detalle */
+html body #screen-detail .lua-rating { background: rgba(255,255,255,.1) !important; color: #fff !important; }
+html body #screen-detail .lua-rating b { font-weight: 800; color: #fff; margin-right: 2px; }
+html body #screen-detail .detail-score.lua-hidden { display: none !important; }
+
+/* =========================================================================
+   Guía de programación
+   ========================================================================= */
+html body #app .live-row .lua-epg-now {
+  position: absolute; bottom: 16px; font-family: var(--pc-font); font-size: 16px; line-height: 20px; color: #9a9a9a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+html body #app .live-row.lua-has-epg .row-name { transform: translateY(-11px); }
+html body #app .lua-epg-bar {
+  position: absolute; z-index: 5; display: flex; align-items: center; gap: 24px; font-family: var(--pc-font); color: #fff;
+}
+html body #app .lua-epg-cols { flex: 1; display: flex; gap: 40px; min-width: 0; }
+html body #app .lua-epg-col { min-width: 0; flex: 1 1 0; }
+html body #app .lua-epg-col.is-now { flex: 1.4 1 0; }
+html body #app .lua-epg-k { font-size: 16px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #8c8c8c; }
+html body #app .lua-epg-t { font-size: 24px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #app .lua-epg-prog { height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); margin-top: 10px; overflow: hidden; max-width: 420px; }
+html body #app .lua-epg-prog i { display: block; height: 100%; background: #fff; }
+html body #app .lua-epg-hint { font-size: 19px; color: #8c8c8c; line-height: 1.4; }
+html body #app .lua-epg-open {
+  flex: none; height: 48px; padding: 0 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.3); background: transparent;
+  color: #fff; font-family: var(--pc-font); font-size: 19px; font-weight: 700; cursor: pointer;
+}
+html body #app .lua-epg-open:hover, html body #app .lua-epg-open.is-focused { background: #fff; color: #0a0a0a; border-color: #fff; }
+html body #player-infobar .lua-epg-pl {
+  position: absolute; left: 60px; right: 60px; bottom: 26px; font-family: var(--pc-font); font-size: 21px; color: #d0d0d0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0,0,0,.8);
+}
+html body #player-infobar .lua-epg-pl b { color: #fff; font-weight: 800; text-transform: uppercase; font-size: 16px; letter-spacing: 1.5px; margin-right: 6px; }
+html body #player-infobar .lua-epg-pl span { color: #9a9a9a; margin-left: 6px; }
+html body #player-infobar .lua-epg-pl em { font-style: normal; color: #666; margin: 0 10px; }
+
+.lua-guide {
+  position: absolute; inset: 0; z-index: 900; display: none; flex-direction: column;
+  background: #0f0f0f; font-family: var(--pc-font); color: #fff; padding: 50px 60px 30px; box-sizing: border-box;
+}
+.lua-guide.is-open { display: flex; }
+.lua-guide-head { display: flex; align-items: center; gap: 30px; margin-bottom: 24px; }
+.lua-guide-title { font-size: 44px; font-weight: 800; }
+.lua-guide-clock { font-size: 28px; color: #9a9a9a; flex: 1; }
+.lua-guide-close { height: 52px; padding: 0 24px; border-radius: 6px; border: 0; background: rgba(255,255,255,.14); color: #fff; font: 700 20px var(--pc-font); cursor: pointer; }
+.lua-guide-close.is-focused, .lua-guide-close:hover { background: #fff; color: #0a0a0a; }
+.lua-guide-list { flex: 1; overflow-y: auto; }
+.lua-guide-row { display: flex; gap: 16px; padding: 8px; border-radius: 8px; cursor: pointer; }
+.lua-guide-row.is-focused, .lua-guide-row:hover { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); }
+.lua-guide-ch { flex: none; width: 330px; display: flex; align-items: center; gap: 14px; }
+.lua-guide-logo { width: 84px; height: 56px; border-radius: 6px; background: #262626 center/contain no-repeat; flex: none; }
+.lua-guide-name { font-size: 21px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lua-guide-cells { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 8px; min-width: 0; }
+.lua-guide-cell { background: #1c1c1c; border-radius: 6px; padding: 10px 14px; min-width: 0; }
+.lua-guide-cell.is-now { background: #2a2a2a; }
+.lua-guide-cell.is-empty { grid-column: 1 / -1; color: #777; font-size: 18px; display: flex; align-items: center; }
+.lua-guide-time { font-size: 15px; color: #9a9a9a; font-weight: 700; }
+.lua-guide-prog { font-size: 19px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lua-guide-cell .lua-epg-prog { margin-top: 8px; }
+.lua-guide-empty { font-size: 24px; color: #9a9a9a; padding: 40px 0; }
+
+/* =========================================================================
+   Perfiles
+   ========================================================================= */
+.lua-avatar {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 64px; height: 64px; border-radius: 8px; font: 800 30px var(--pc-font); color: #0a0a0a; background: #f2f2f2;
+}
+.lua-avatar.is-big { width: 190px; height: 190px; border-radius: 12px; font-size: 92px; }
+.lua-avatar.is-nav { width: 40px; height: 40px; border-radius: 6px; font-size: 20px; }
+.lua-avatar-kids {
+  position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); padding: 1px 8px; border-radius: 4px;
+  background: #0a0a0a; color: #fff; font: 700 13px var(--pc-font); letter-spacing: .5px; border: 1px solid rgba(255,255,255,.4);
+}
+.lua-avatar.is-big .lua-avatar-kids { font-size: 18px; bottom: -14px; padding: 2px 12px; }
+.lua-avatar.is-nav .lua-avatar-kids { display: none; }
+html body #app .lua-profile-switch {
+  display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; margin-left: 10px;
+  border-radius: 8px; cursor: pointer; vertical-align: middle;
+}
+html body #app .lua-profile-switch:hover, html body #app .lua-profile-switch.is-focused { box-shadow: 0 0 0 3px #fff; }
+.lua-picker {
+  position: absolute; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #0f0f0f; font-family: var(--pc-font); color: #fff;
+}
+.lua-picker-title { font-size: 64px; font-weight: 800; margin-bottom: 60px; }
+.lua-picker-grid { display: flex; gap: 44px; flex-wrap: wrap; justify-content: center; max-width: 1700px; }
+.lua-picker-card { display: flex; flex-direction: column; align-items: center; gap: 22px; cursor: pointer; padding: 10px; border-radius: 16px; }
+.lua-picker-card .lua-avatar { outline: 4px solid transparent; outline-offset: 4px; transition: outline-color .12s ease, transform .12s ease; }
+.lua-picker-card.is-focused .lua-avatar, .lua-picker-card:hover .lua-avatar { outline-color: #fff; transform: scale(1.04); }
+.lua-picker-name { font-size: 28px; color: #b3b3b3; font-weight: 600; }
+.lua-picker-card.is-focused .lua-picker-name, .lua-picker-card:hover .lua-picker-name { color: #fff; }
+.lua-picker-actions { margin-top: 70px; display: flex; gap: 18px; }
+.lua-picker-manage {
+  height: 56px; padding: 0 30px; border: 2px solid #777; background: transparent; color: #b3b3b3; cursor: pointer;
+  font: 700 21px var(--pc-font); letter-spacing: 1.5px; text-transform: uppercase;
+}
+.lua-picker-manage.is-focused, .lua-picker-manage:hover { border-color: #fff; color: #fff; }
+.lua-pin { display: none; flex-direction: column; align-items: center; gap: 22px; margin-top: 40px; }
+.lua-picker.is-pin .lua-pin { display: flex; }
+.lua-picker.is-pin .lua-picker-grid, .lua-picker.is-pin .lua-picker-actions { opacity: .25; pointer-events: none; }
+.lua-pin-label { font-size: 30px; font-weight: 700; }
+.lua-pin-dots { display: flex; gap: 18px; }
+.lua-pin-dots i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; }
+.lua-pin-dots i.is-on { background: #fff; }
+.lua-picker.is-bad .lua-pin-dots { animation: lua-shake .35s; }
+.lua-picker.is-bad .lua-pin-label::after { content: " · PIN incorrecto"; color: #9a9a9a; font-weight: 400; }
+@keyframes lua-shake { 0%,100% { transform: none; } 25% { transform: translateX(-12px); } 75% { transform: translateX(12px); } }
+.lua-pin-hint { font-size: 18px; color: #8a8a8a; }
+.lua-panel .lua-prof-list { display: flex; flex-direction: column; gap: 10px; }
+.lua-panel .lua-prof-row { display: flex; align-items: center; gap: 22px; padding: 14px; border-radius: 10px; background: rgba(255,255,255,.04); flex-wrap: wrap; }
+.lua-panel .lua-prof-row.is-active { box-shadow: inset 0 0 0 2px rgba(255,255,255,.5); }
+.lua-panel .lua-prof-info { flex: 1; min-width: 200px; }
+.lua-panel .lua-prof-name { font-size: 25px; font-weight: 800; }
+.lua-panel .lua-prof-desc { font-size: 18px; color: #9a9a9a; margin-top: 4px; }
+.lua-panel .lua-prof-acts { margin: 0; }
+.lua-lock { display: inline-flex; vertical-align: -3px; margin-left: 8px; }
+
+/* =========================================================================
+   Búsqueda: filtros, recientes y grilla filtrada
+   ========================================================================= */
+html body #screen-search .lua-sbar {
+  position: absolute; top: 150px; left: 90px; right: 90px; height: 64px; z-index: 6;
+  display: flex; align-items: center; justify-content: space-between; gap: 30px; font-family: var(--pc-font);
+}
+html body #screen-search.lua-sbar-on #search-hot.search-hot,
+html body #screen-search.lua-sbar-on #search-results.search-results { top: 222px !important; height: 858px !important; }
+html body #screen-search.lua-filtering #search-hot.search-hot,
+html body #screen-search.lua-filtering #search-results.search-results { display: none !important; }
+html body #screen-search .lua-sbar-filters, html body #screen-search .lua-sbar-recent { display: flex; align-items: center; gap: 10px; min-width: 0; }
+html body #screen-search .lua-sbar-recent { overflow: hidden; }
+html body #screen-search .lua-ssep { width: 1px; height: 30px; background: rgba(255,255,255,.2); margin: 0 6px; }
+html body #screen-search .lua-slabel { font-size: 17px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #8c8c8c; margin-right: 4px; flex: none; }
+html body #screen-search .lua-schip {
+  flex: none; height: 44px; padding: 0 18px; border-radius: 22px; border: 2px solid rgba(255,255,255,.22); background: transparent;
+  color: #e5e5e5; font: 600 18px var(--pc-font); cursor: pointer; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+}
+html body #screen-search .lua-schip:hover { border-color: rgba(255,255,255,.6); }
+html body #screen-search .lua-schip.is-on { background: #fff; color: #0a0a0a; border-color: #fff; }
+html body #screen-search .lua-schip.is-focused { box-shadow: 0 0 0 3px #141414, 0 0 0 6px #fff; }
+html body #screen-search .lua-schip.lua-sclear { border-color: transparent; color: #9a9a9a; text-decoration: underline; text-underline-offset: 4px; }
+html body #screen-search .lua-spop {
+  position: absolute; top: 222px; left: 90px; z-index: 30; max-width: 1400px; max-height: 560px; overflow-y: auto;
+  display: flex; flex-wrap: wrap; gap: 10px; padding: 22px; border-radius: 10px; background: #1f1f1f;
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 60px rgba(0,0,0,.6);
+}
+html body #screen-search .lua-sgrid {
+  position: absolute; top: 222px; left: 0; right: 0; bottom: 0; padding: 0 90px 60px; overflow-y: auto; display: none; box-sizing: border-box;
+}
+html body #screen-search.lua-filtering .lua-sgrid { display: block; }
+html body #screen-search .lua-sgrid-head { font: 600 20px var(--pc-font); color: #8c8c8c; margin: 6px 0 18px; }
+html body #screen-search .lua-sgrid-items { display: grid; grid-template-columns: repeat(7, 1fr); gap: 28px 22px; }
+html body #screen-search .lua-scard { cursor: pointer; border-radius: 6px; min-width: 0; }
+html body #screen-search .lua-scard-img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: #1f1f1f; transition: transform .15s ease; }
+html body #screen-search .lua-scard:hover .lua-scard-img, html body #screen-search .lua-scard.is-focused .lua-scard-img { transform: scale(1.04); box-shadow: 0 0 0 4px #fff; }
+html body #screen-search .lua-scard-title { font: 600 19px var(--pc-font); color: #e5e5e5; margin-top: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #screen-search .lua-scard-meta { font: 16px var(--pc-font); color: #8c8c8c; margin-top: 3px; }
+html body #screen-search .lua-smore { display: block; margin: 30px auto 0; }
+
+/* =========================================================================
+   Accesibilidad
+   ========================================================================= */
+.lua-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* Tamaño del texto */
+html.lua-text-1 #app :is(.p-title, .row-name, .d-name, .detail-synopsis, .detail-title, .pc-hero-synopsis, .settings-label, .settings-desc,
+  .lua-opt-label, .lua-opt-desc, .lua-sub, .lua-help, .tab-title, .lua-scard-title, .lua-scard-meta, .lua-epg-t, .lua-epg-now, .lua-guide-prog,
+  .lua-guide-name, .search-sug-chip, .detail-row, .chip, .detail-badge, .lua-resume-text, .bento-title, .see-more-label) { zoom: 1.15; }
+html.lua-text-2 #app :is(.p-title, .row-name, .d-name, .detail-synopsis, .detail-title, .pc-hero-synopsis, .settings-label, .settings-desc,
+  .lua-opt-label, .lua-opt-desc, .lua-sub, .lua-help, .tab-title, .lua-scard-title, .lua-scard-meta, .lua-epg-t, .lua-epg-now, .lua-guide-prog,
+  .lua-guide-name, .search-sug-chip, .detail-row, .chip, .detail-badge, .lua-resume-text, .bento-title, .see-more-label) { zoom: 1.3; }
+/* Alto contraste */
+html.lua-contrast body, html.lua-contrast #app .screen, html.lua-contrast #app { background: #000 !important; }
+html.lua-contrast #app :is(.p-title, .settings-desc, .lua-opt-desc, .lua-sub, .lua-help, .lua-status, .lua-epg-k, .lua-epg-now, .lua-scard-meta,
+  .pc-hero-synopsis, .detail-synopsis, .detail-synopsis .text, .detail-row .label, .lua-guide-time, .lua-picker-name, .search-hot-title, .lua-slabel,
+  .lua-resume-text, .history-rail-badge, .tab-item, .tab-title) { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+html.lua-contrast #app :is(.poster, .lua-scard-img, .live-row, .lua-card, .lua-guide-cell, .detail-btn, .lua-schip, .pc-btn) { outline: 2px solid rgba(255,255,255,.55); outline-offset: -2px; }
+html.lua-contrast #app .lua-card { background: #0c0c0c !important; }
+html.lua-contrast #app .pc-hero-vignette { background: linear-gradient(90deg, rgba(0,0,0,.92) 0%, rgba(0,0,0,.75) 45%, rgba(0,0,0,.3) 100%) !important; }
+/* Reducir movimiento */
+html.lua-reduce-motion *, html.lua-reduce-motion *::before, html.lua-reduce-motion *::after {
+  transition: none !important; animation: none !important; scroll-behavior: auto !important;
+}
+/* Foco reforzado */
+html.lua-focus-strong #app .is-focused, html.lua-focus-strong #app :focus-visible {
+  outline: 5px solid #fff !important; outline-offset: 4px !important; box-shadow: 0 0 0 9px #000 !important;
+}
+html.lua-focus-strong #app .poster.is-focused { z-index: 5; }
+
+/* =========================================================================
+   Mini reproductor de TV en vivo
+   ========================================================================= */
+.lua-mini {
+  position: absolute; right: 40px; bottom: 40px; z-index: 800; width: 512px; border-radius: 10px; overflow: hidden;
+  background: #000; box-shadow: 0 24px 70px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.14); font-family: var(--pc-font);
+}
+.lua-mini-stage { position: relative; width: 512px; height: 288px; cursor: pointer; background: #000; }
+html body #app .lua-mini-stage video { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: contain !important; transform: none !important; display: block !important; opacity: 1 !important; visibility: visible !important; }
+.lua-mini-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 16px; background: #141414; }
+.lua-mini-name { flex: 1; color: #fff; font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lua-mini-btn { width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.lua-mini-btn svg { width: 24px; height: 24px; }
+.lua-mini-btn:hover, .lua-mini-btn:focus-visible { background: rgba(255,255,255,.16); }
+body.lua-guide-open .lua-mini, body.lua-picker-open .lua-mini { display: none; }
+
+/* =========================================================================
+   Tráileres en el banner
+   ========================================================================= */
+html body #app .pc-hero .lua-trailer {
+  position: absolute; z-index: 1; border: 0; pointer-events: none; opacity: 0; transition: opacity 1s ease;
+  /* cubrir el banner con un video 16:9 */
+  width: 100%; height: calc(100% + 240px); top: -120px; left: 0;
+}
+html body #app .pc-hero.lua-trailer-ready .lua-trailer { opacity: 1; }
+html body #app .pc-hero.lua-trailer-ready .pc-hero-bg { opacity: 0 !important; transition: opacity 1s ease; }
+html body #app .pc-hero .pc-hero-vignette, html body #app .pc-hero .pc-hero-info, html body #app .pc-hero .pc-hero-dots { z-index: 2; }
+html body #app .pc-hero .lua-trailer-ctl { position: absolute; right: 60px; bottom: 120px; z-index: 3; display: flex; gap: 10px; opacity: 0; transition: opacity .4s ease; }
+html body #app .pc-hero.lua-trailer-ready .lua-trailer-ctl { opacity: 1; }
+html body #app .lua-trailer-btn {
+  width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); background: rgba(0,0,0,.35);
+  color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+html body #app .lua-trailer-btn svg { width: 26px; height: 26px; }
+html body #app .lua-trailer-btn:hover { background: rgba(255,255,255,.2); border-color: #fff; }
+
+/* =========================================================================
+   Teclado y mando
+   ========================================================================= */
+.lua-panel .lua-keys { display: flex; flex-direction: column; }
+.lua-panel .lua-key-row { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.lua-panel .lua-key-label { flex: 1; font-size: 22px; font-weight: 600; }
+.lua-panel .lua-kbd {
+  min-width: 70px; height: 46px; padding: 0 14px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; border: 2px solid rgba(255,255,255,.35); border-bottom-width: 4px; font: 700 20px var(--pc-font); color: #fff; background: #222;
+}
+.lua-panel .lua-kbd.is-custom { background: #fff; color: #0a0a0a; border-color: #fff; }
+.lua-panel .lua-kbd.is-waiting { animation: lua-blink 1s infinite; }
+@keyframes lua-blink { 50% { opacity: .35; } }
+.lua-panel .lua-padmap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 40px; margin-top: 14px; }
+.lua-panel .lua-padmap-row { display: flex; justify-content: space-between; gap: 20px; font-size: 19px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.lua-panel .lua-padmap-row b { font-weight: 700; color: #fff; }
+.lua-panel .lua-padmap-row span { color: #a0a0a0; text-align: right; }
+.lua-toast {
+  position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 1200; padding: 14px 26px; border-radius: 8px;
+  background: #fff; color: #0a0a0a; font: 700 21px var(--pc-font); box-shadow: 0 10px 40px rgba(0,0,0,.5); transition: opacity .5s ease;
+}
+.lua-toast.is-out { opacity: 0; }

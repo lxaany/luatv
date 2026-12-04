@@ -44,7 +44,7 @@
   box-shadow: none;
 }
 .psv-btn.is-selected {
-  border-color: #e50914;
+  border-color: #ffffff;
   color: #ffffff;
 }
 .psv-btn.is-focused {
@@ -94,7 +94,7 @@
   font-size: 21px;
 }
 .psv-season-btn.is-selected {
-  border-color: #e50914;
+  border-color: #ffffff;
   color: #ffffff;
 }
 .psv-season-btn.is-focused,
@@ -117,7 +117,7 @@
 }
 .psv-ep-btn.is-selected,
 .psv-ep-btn.is-current {
-  border-color: #e50914;
+  border-color: #ffffff;
   color: #ffffff;
 }
 .psv-ep-btn.is-focused {
@@ -144,8 +144,8 @@
 }
 .psv-ep-status-tag {
   border-radius: 4px;
-  background: #e50914;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0a0a0a;
 }
 
 /* Compact episode picker shown over the detail mini-player.  Keep the row
@@ -161,13 +161,13 @@
   font-weight: 700;
 }
 .detail-episode.is-playing {
-  background: linear-gradient(135deg, #e4a434 0%, #b60707 100%);
-  border-color: #e4a434;
+  background: linear-gradient(135deg, #aaaaaa 0%, #3b3b3b 100%);
+  border-color: #aaaaaa;
 }
 .detail-episode.is-focused {
-  background: #e4a434;
-  border-color: #e4a434;
-  box-shadow: 0 0 0 2px rgba(228, 164, 52, .85);
+  background: #aaaaaa;
+  border-color: #aaaaaa;
+  box-shadow: 0 0 0 2px rgba(170,170,170, .85);
 }
 .detail-episode.is-focused .ep-num {
   color: #000000;
@@ -183,7 +183,7 @@
   font-size: 20px;
 }
 .psv-range-btn.is-selected {
-  border-color: #e50914;
+  border-color: #ffffff;
   color: #ffffff;
 }
 .psv-range-btn.is-focused {
@@ -265,7 +265,7 @@
 }
 .dps-btn.is-selected {
   background: #1d1d1d;
-  border-color: #e50914;
+  border-color: #ffffff;
   color: #ffffff;
 }
 .dps-btn.is-selected::after {
@@ -275,9 +275,8 @@
   margin-top: -6px;
   right: 16px;
   border-radius: 50%;
-  background: #e50914;
-  font-size: 0;
-}
+  background: #ffffff;
+  font-size: 0; color: #0a0a0a; }
 .dps-btn.is-focused {
   background: #ffffff;
   border-color: #ffffff;
@@ -302,9 +301,8 @@
   background: #8b95a3;
 }
 .dps-switch.is-on {
-  background: #e50914;
-  border-color: #e50914;
-}
+  background: #ffffff;
+  border-color: #ffffff; color: #0a0a0a; }
 .dps-switch.is-on .dps-switch-dot {
   background: #ffffff;
 }
@@ -423,8 +421,8 @@
   margin-left: -590px;
   padding: 26px 42px;
   border-radius: 16px;
-  background: rgba(8, 14, 28, 0.88);
-  border: 2px solid rgba(228, 164, 52, 0.9);
+  background: rgba(14,14,14, 0.88);
+  border: 2px solid rgba(170,170,170, 0.9);
   color: #ffffff;
   font-size: 36px;
   line-height: 1.28;
@@ -442,7 +440,7 @@
 }
 .player-mode-hint .pmh-title {
   display: block;
-  color: #ffcc4d;
+  color: #cdcdcd;
   font-size: 42px;
   line-height: 1.16;
   margin-bottom: 8px;
@@ -493,7 +491,7 @@
 .player-channels .pc-header {
   height: 76px;
   padding: 0 18px 0 22px;
-  background: #101216;
+  background: #121212;
   border-bottom: 1px solid rgba(255,255,255,.08);
 }
 .player-channels .pc-title {
@@ -519,15 +517,15 @@
 .pc-favorites.is-focused,
 .pc-search-clear.is-focused,
 .pc-favorites.is-selected {
-  background: #d21525;
+  background: #ffffff;
   border-color: #fff;
-  color: #fff;
+  color: #0a0a0a;
 }
 .player-channels .pc-categories {
   top: 82px;
   height: 62px;
   padding: 8px 16px;
-  background: #0c0e12;
+  background: #0e0e0e;
 }
 .player-channels .pc-cat-pill {
   height: 42px;
@@ -535,15 +533,15 @@
   margin-right: 8px;
   padding: 0 15px;
   border-radius: 7px;
-  background: #1b1e23;
+  background: #1e1e1e;
   border: 1px solid rgba(255,255,255,.08);
   color: #bcc4cf;
 }
 .player-channels .pc-cat-pill.is-selected,
 .player-channels .pc-cat-pill.is-focused {
-  background: #d21525;
+  background: #ffffff;
   border-color: #fff;
-  color: #fff;
+  color: #0a0a0a;
   box-shadow: none;
 }
 .player-channels .pc-div { top: 144px; }
@@ -558,8 +556,8 @@
   padding: 8px;
   display: flex;
   align-items: center;
-  background: #15181d;
-  border: 1px solid #d21525;
+  background: #181818;
+  border: 1px solid #ffffff;
   border-radius: 8px;
 }
 .pc-search-label { flex: 1; color: #aeb7c3; font-size: 15px; }
@@ -570,7 +568,7 @@
   padding: 0 10px;
   border: 0;
   border-radius: 4px;
-  background: #08090b;
+  background: #090909;
   color: #fff;
   font-size: 17px;
   outline: none;
@@ -585,7 +583,7 @@
   right: 0;
   height: 128px;
   padding: 16px 24px 10px;
-  background: rgba(14, 16, 22, .96);
+  background: rgba(16,16,16, .96);
   border-bottom: 1px solid rgba(255,255,255,.08);
   box-sizing: border-box;
   z-index: 8;
@@ -608,9 +606,9 @@
   font-size: 17px;
   font-weight: 600;
   border-radius: 6px;
-  background: rgba(225, 28, 42, .18);
-  color: #ff5260;
-  border: 1px solid rgba(225, 28, 42, .35);
+  background: rgba(88,88,88, .18);
+  color: #878787;
+  border: 1px solid rgba(88,88,88, .35);
   max-width: 260px;
   white-space: nowrap;
   overflow: hidden;
@@ -628,7 +626,7 @@
   line-height: 42px;
   padding: 0 16px;
   border-radius: 10px;
-  background: #1e2128;
+  background: #212121;
   border: 1px solid rgba(255,255,255,.12);
   color: #e5e7eb;
   font-size: 18px;
@@ -646,17 +644,17 @@
   vertical-align: middle;
 }
 .player-channels .pc-toolbar-btn.is-focused {
-  background: #d21525;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0a0a0a;
   border-color: transparent;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 12px rgba(210, 21, 37, .6);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 12px rgba(255,255,255,.12);
   -webkit-transform: scale(1.03);
   transform: scale(1.03);
 }
 .player-channels .pc-toolbar-btn.is-active {
-  background: rgba(225, 28, 42, .25);
-  border-color: #e11c2a;
-  color: #ff5260;
+  background: rgba(88,88,88, .25);
+  border-color: #585858;
+  color: #878787;
 }
 .player-channels .pc-categories { display: none; }
 .player-channels .pc-div { left: 0; top: 127px; right: 0; }
@@ -673,8 +671,8 @@
   margin-left: auto;
   padding-right: 8px;
   font-size: 26px;
-  color: #ffcc00;
-  text-shadow: 0 0 8px rgba(255,204,0,.5);
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(255,255,255,0.18);
 }
 .player-channels .pc-menu { left: 0; }
 .pc-search-box {
@@ -684,7 +682,7 @@
   top: 136px;
   z-index: 15;
   padding: 16px 20px;
-  background: #181b22;
+  background: #1b1b1b;
   border-radius: 12px;
   border: 1px solid rgba(255,255,255,.14);
   box-shadow: 0 10px 35px rgba(0,0,0,.7);
@@ -694,7 +692,7 @@
   width: 100%;
   height: 48px;
   padding: 0 14px;
-  background: #0e1015;
+  background: #101010;
   border: 1px solid rgba(255,255,255,.15);
   border-radius: 8px;
   color: #ffffff;
@@ -702,7 +700,7 @@
   outline: none;
   box-sizing: border-box;
 }
-.pc-search-input.is-focused { border-color: #d21525; box-shadow: 0 0 0 2px #fff; }
+.pc-search-input.is-focused { border-color: #ffffff; box-shadow: 0 0 0 2px #fff; }
 
 /* Botones de acción rápida en Inicio (Live Fast) */
 .live-fast {
@@ -724,7 +722,7 @@
   line-height: 48px;
   padding: 0 20px;
   border-radius: 10px;
-  background: #1e2128;
+  background: #212121;
   color: #e5e7eb;
   font-size: 19px;
   font-weight: 600;
@@ -744,17 +742,17 @@
   vertical-align: middle;
 }
 .live-fast .fast-btn.is-focused {
-  background: #d21525;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0a0a0a;
   border-color: transparent;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 12px rgba(210, 21, 37, .6);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 12px rgba(255,255,255,.12);
   -webkit-transform: scale(1.03);
   transform: scale(1.03);
 }
 .live-fast .fast-btn.is-active {
-  background: rgba(225, 28, 42, .25);
-  border-color: #e11c2a;
-  color: #ff5260;
+  background: rgba(88,88,88, .25);
+  border-color: #585858;
+  color: #878787;
 }
 
 /* En Inicio la mini-TV ocupa la parte superior. Las acciones quedan justo
@@ -792,10 +790,10 @@
   text-align: center;
   outline: none;
 }
-.player-channels .pc-channel-fav.is-favorite { color: #ffcc00; text-shadow: 0 0 8px rgba(255,204,0,.5); }
+.player-channels .pc-channel-fav.is-favorite { color: #ffffff; text-shadow: 0 0 8px rgba(255,255,255,0.18); }
 .player-channels .pc-channel-fav.is-focused {
-  background: #d21525;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0a0a0a;
   box-shadow: 0 0 0 2px #ffffff;
 }
 
@@ -811,7 +809,7 @@
   height: 54px;
   padding: 5px;
   gap: 6px;
-  background: rgba(14,16,22,.94);
+  background: rgba(16,16,16,.94);
   border: 1px solid rgba(255,255,255,.12);
   border-radius: 8px;
   box-sizing: border-box;
@@ -844,8 +842,8 @@
   -webkit-transform: translateY(-50%);
   transform: translateY(-50%);
   font-size: 26px;
-  color: #ffcc00;
-  text-shadow: 0 0 8px rgba(255,204,0,.5);
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(255,255,255,0.18);
   width: 44px;
   height: 44px;
   padding: 0;
@@ -856,20 +854,20 @@
   outline: none;
 }
 .live-row .channel-star.is-focused {
-  background: #d21525;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0a0a0a;
   box-shadow: 0 0 0 2px #ffffff;
 }
 
 /* El canal en reproducción conserva una referencia visual aunque el foco se
    mueva a Buscar, Favoritos o Categorías. El foco remoto sigue siendo blanco. */
 .live-row.is-current:not(.is-focused) {
-  background: rgba(210, 21, 37, .34);
-  box-shadow: inset 5px 0 0 #d21525;
+  background: rgba(255,255,255, .34);
+  box-shadow: inset 5px 0 0 #ffffff;
 }
 .player-channels .pc-row.is-current:not(.is-focused) {
-  background: rgba(210, 21, 37, .22);
-  box-shadow: inset 4px 0 0 #d21525;
+  background: rgba(255,255,255, .22);
+  box-shadow: inset 4px 0 0 #ffffff;
 }
 
 /* Selector de Categorías de TV: Estilo Dark Fidelity idéntico a Account */
@@ -880,16 +878,16 @@
   width: 1920px;
   height: 1080px;
   z-index: 95;
-  background: #0c0e14;
-  background: -webkit-linear-gradient(top, #0f121a 0%, #08090d 100%);
-  background: linear-gradient(180deg, #0f121a 0%, #08090d 100%);
+  background: #0e0e0e;
+  background: -webkit-linear-gradient(top, #121212 0%, #090909 100%);
+  background: linear-gradient(180deg, #121212 0%, #090909 100%);
   padding: 0;
   box-sizing: border-box;
 }
 .pcat-head {
   margin: 50px 100px 24px;
   padding-left: 22px;
-  border-left: 5px solid #d21525;
+  border-left: 5px solid #ffffff;
 }
 .pcat-title {
   font-size: 42px;
@@ -921,7 +919,7 @@
   margin: 0 20px 20px 0;
   padding: 0 24px;
   border-radius: 12px;
-  background: #181b22;
+  background: #1b1b1b;
   border: 1px solid rgba(255, 255, 255, .08);
   color: #ffffff;
   font-size: 22px;
@@ -936,15 +934,15 @@
   transition: all .12s ease;
 }
 .pcat-tile.is-selected {
-  background: rgba(225, 28, 42, .22);
-  border-color: #d21525;
+  background: rgba(88,88,88, .22);
+  border-color: #ffffff;
   color: #ffffff;
 }
 .pcat-tile.is-focused {
-  background: #d21525;
-  color: #ffffff;
+  background: #ffffff;
+  color: #0a0a0a;
   border-color: transparent;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, .95), 0 0 16px rgba(210, 21, 37, .6);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .95), 0 0 16px rgba(255,255,255,.12);
   -webkit-transform: scale(1.03);
   transform: scale(1.03);
 }
@@ -958,8 +956,8 @@
 
 /* Tarjeta "··· Ver más" al final de cada riel del catálogo */
 .poster.see-more {
-  background: #12141c url(../assets/original/common/bg_vod_more.png) center center / 100% 100% no-repeat;
-  border: 2px solid rgba(212, 175, 55, .45);
+  background: #141414 url(../assets/original/common/bg_vod_more.png) center center / 100% 100% no-repeat;
+  border: 2px solid rgba(172,172,172, .45);
   border-radius: 6px;
   text-align: center;
   display: -webkit-box;
@@ -974,7 +972,7 @@
   content: "";
   position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(10, 12, 18, .4);
+  background: rgba(12,12,12, .4);
   pointer-events: none;
 }
 .poster.see-more .see-more-dots,
@@ -984,7 +982,7 @@
   font-size: 74px;
   line-height: 62px;
   letter-spacing: 6px;
-  color: #e8c65a;
+  color: #c4c4c4;
   display: block;
 }
 .poster.see-more .see-more-label {
@@ -1000,15 +998,15 @@
   display: block;
 }
 .poster.see-more.is-focused {
-  background: rgba(38, 34, 20, .96);
-  border-color: #e8c65a;
+  background: rgba(34,34,34, .96);
+  border-color: #c4c4c4;
 }
 .poster.see-more.is-focused::after {
-  box-shadow: inset 0 0 0 4px #e8c65a;
+  box-shadow: inset 0 0 0 4px #c4c4c4;
 }
 
 /* Pantalla completa de una sección ("Ver más") */
-#screen-section { background: #0a0d14; }
+#screen-section { background: #0d0d0d; }
 .section-back {
   position: absolute;
   display: -webkit-box;
@@ -1024,9 +1022,8 @@
   border: 2px solid transparent;
 }
 .section-back.is-focused {
-  background: #d21525;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, .9);
-}
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .9); color: #0a0a0a; }
 .section-title {
   position: absolute;
   font-size: 44px;
@@ -1058,9 +1055,8 @@
   font-size: 20px;
 }
 .section-page-btn.is-focused {
-  background: #d21525;
-  border-color: rgba(255, 255, 255, .95);
-}
+  background: #ffffff;
+  border-color: rgba(255, 255, 255, .95); color: #0a0a0a; }
 .section-grid {
   position: absolute;
   overflow-y: auto;
@@ -1117,16 +1113,16 @@
   box-sizing: border-box;
 }
 .detail-range.is-selected {
-  border-color: #e4a434;
+  border-color: #aaaaaa;
   color: #ffffff;
-  background: rgba(228, 164, 52, 0.22);
+  background: rgba(170,170,170, 0.22);
   font-weight: bold;
 }
 .detail-range.is-focused {
-  border-color: #e4a434;
-  outline: 2px solid #e4a434;
+  border-color: #aaaaaa;
+  outline: 2px solid #aaaaaa;
   outline-offset: 1px;
-  background: #e4a434;
+  background: #aaaaaa;
   color: #000000;
   font-weight: bold;
 }
@@ -1246,16 +1242,16 @@
   color: #ffffff;
 }
 .detail-season-btn.is-selected {
-  border-color: #e4a434;
+  border-color: #aaaaaa;
   color: #ffffff;
-  background: rgba(228, 164, 52, 0.22);
+  background: rgba(170,170,170, 0.22);
   font-weight: bold;
 }
 .detail-season-btn.is-focused {
-  border-color: #e4a434;
-  outline: 2px solid #e4a434;
+  border-color: #aaaaaa;
+  outline: 2px solid #aaaaaa;
   outline-offset: 1px;
-  background: #e4a434;
+  background: #aaaaaa;
   color: #000000;
   font-weight: bold;
 }

@@ -13,11 +13,11 @@ input.focusable, input[type="text"], textarea { cursor: text; }
 .notify-item { border-radius: 50%; transition: background-color .15s ease; }
 .notify-item:hover { background-color: rgba(255, 255, 255, .1); }
 .fast-btn { transition: background-color .15s ease, color .15s ease; }
-.fast-btn:hover { background-color: rgba(74, 125, 255, .28); color: #ffffff; }
+.fast-btn:hover { background-color: rgba(125,125,125, .28); color: #ffffff; }
 
 /* Foco de teclado bien visible en botones nativos */
 button:focus-visible, select:focus-visible, input:focus-visible {
-  outline: 3px solid #4a7dff;
+  outline: 3px solid #7d7d7d;
   outline-offset: 2px;
 }
 
@@ -38,7 +38,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
   width: min(760px, 92vw);
   max-height: 88vh;
   overflow-y: auto;
-  background: #10141d;
+  background: #141414;
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 14px;
   padding: 26px 30px 22px;
@@ -49,7 +49,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 #pc-shortcuts .pcs-sub { margin: 0 0 18px; color: #8a93a3; font-size: 14px; }
 #pc-shortcuts h3 {
   margin: 18px 0 8px; font-size: 13px; letter-spacing: .12em;
-  text-transform: uppercase; color: #4a7dff;
+  text-transform: uppercase; color: #7d7d7d;
 }
 #pc-shortcuts .pcs-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px;
@@ -66,7 +66,7 @@ button:focus-visible, select:focus-visible, input:focus-visible {
 }
 #pc-shortcuts .pcs-close {
   display: block; margin: 20px 0 0 auto; padding: 9px 20px;
-  border-radius: 8px; border: 0; background: #4a7dff; color: #fff;
+  border-radius: 8px; border: 0; background: #7d7d7d; color: #fff;
   font-size: 15px; font-weight: 600; cursor: pointer;
 }
-#pc-shortcuts .pcs-close:hover { background: #3a68e0; }
+#pc-shortcuts .pcs-close:hover { background: #686868; }

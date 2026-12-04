@@ -1,5 +1,5 @@
 "use strict";
-const { app, BrowserWindow, dialog, shell, ipcMain, screen, session } = require("electron");
+const { app, BrowserWindow, dialog, shell, ipcMain, screen, session, Tray, Menu, nativeImage } = require("electron");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -80,6 +80,7 @@ else {
   let desktopService = null;
   let quitting = false;
   let dlnaController = null;
+  let tray = null;
   const userDataDir = app.getPath("userData");
   fs.mkdirSync(userDataDir, { recursive: true });
   const logPath = path.join(userDataDir, "desktop.log");
@@ -92,7 +93,8 @@ else {
       return {
         width: Number(value.width) || 1600,
         height: Number(value.height) || 900,
-        maximized: value.maximized !== false
+        maximized: value.maximized !== false,
+        closeToTray: value.closeToTray === true
       };
     } catch (_) {
       return { width: 1600, height: 900, maximized: true };
@@ -126,8 +128,13 @@ else {
   process.env.XUPER_API_TOKEN = API_TOKEN;
   function installApiTokenHeader() {
     const port = process.env.XUPER_SERVICE_PORT;
-    const filter = { urls: ["http://127.0.0.1/*", "http://localhost/*"] };
+    const filter = { urls: ["http://127.0.0.1/*", "http://localhost/*", "https://www.youtube-nocookie.com/*", "https://www.youtube.com/*"] };
     session.defaultSession.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
+      if (/^https:\/\/www\.youtube(-nocookie)?\.com\//.test(details.url)) {
+        const h = Object.assign({}, details.requestHeaders);
+        if (!h.Referer && !h.referer) h.Referer = "https://www.youtube-nocookie.com/";
+        return callback({ requestHeaders: h });
+      }
       let samePort = false;
       try { samePort = new URL(details.url).port === String(port); } catch (_) {}
       if (!samePort) return callback({ requestHeaders: details.requestHeaders });
@@ -246,7 +253,14 @@ else {
     });
     mainWindow.on("maximize", () => saveWindowConfig({ maximized: true }));
     mainWindow.on("unmaximize", () => saveWindowConfig({ maximized: false }));
-    mainWindow.on("close", saveCurrentWindowBounds);
+    mainWindow.on("close", event => {
+      saveCurrentWindowBounds();
+      if (!quitting && windowConfig.closeToTray && tray) {
+        event.preventDefault();
+        try { mainWindow.webContents.send("luatv:hidden-to-tray"); } catch (_) {}
+        mainWindow.hide();
+      }
+    });
     mainWindow.on("closed", () => { mainWindow = null; });
     const fallbackReveal = setTimeout(() => revealWindow("timeout-fallback"), 2500);
     mainWindow.once("show", () => clearTimeout(fallbackReveal));
@@ -254,6 +268,34 @@ else {
       log("loadFile error", err);
       revealWindow("loadFile-error");
     });
+  }
+
+  function showMainWindow() {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+  }
+  // Ícono en la bandeja del sistema (área de notificación)
+  function createTray() {
+    if (tray) return;
+    try {
+      const img = nativeImage.createFromPath(path.join(__dirname, "build", "icon.ico"));
+      tray = new Tray(img.isEmpty() ? nativeImage.createEmpty() : img.resize({ width: 16, height: 16 }));
+      tray.setToolTip("LuaTV");
+      tray.setContextMenu(Menu.buildFromTemplate([
+        { label: "Abrir LuaTV", click: showMainWindow },
+        { type: "separator" },
+        { label: "Salir", click: () => app.quit() }
+      ]));
+      tray.on("click", showMainWindow);
+      tray.on("double-click", showMainWindow);
+    } catch (err) { log("tray", err); tray = null; }
+  }
+  function trayState() {
+    let login = false;
+    try { login = !!app.getLoginItemSettings({ path: process.execPath }).openAtLogin; } catch (_) {}
+    return { closeToTray: !!windowConfig.closeToTray, openAtLogin: login };
   }
 
   app.on("second-instance", () => {
@@ -336,6 +378,19 @@ else {
         const saved = writeVideoProfile(payload && payload.profile);
         return { ok: true, active: activeVideoProfile, saved, needsRestart: saved !== activeVideoProfile };
       });
+      ipcMain.handle("luatv:desktop:get", event => {
+        if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");
+        return trayState();
+      });
+      ipcMain.handle("luatv:desktop:set", (event, payload) => {
+        if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");
+        const p = payload || {};
+        if (typeof p.closeToTray === "boolean") saveWindowConfig({ closeToTray: p.closeToTray });
+        if (typeof p.openAtLogin === "boolean") {
+          try { app.setLoginItemSettings({ openAtLogin: p.openAtLogin, path: process.execPath }); } catch (err) { log("login-item", err); }
+        }
+        return trayState();
+      });
       ipcMain.handle("xuper:app:relaunch", event => {
         if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");
         app.relaunch();
@@ -349,6 +404,7 @@ else {
       await waitForService(12000);
       log("servicio local 3.1.96 listo en puerto " + process.env.XUPER_SERVICE_PORT);
       await createWindow();
+      createTray();
     } catch (err) {
       log("startup", err);
       await dialog.showMessageBox({
@@ -365,6 +421,7 @@ else {
   app.on("before-quit", () => {
     if (quitting) return;
     quitting = true;
+    try { tray && tray.destroy(); tray = null; } catch (_) {}
     try { dlnaController && dlnaController.shutdown && dlnaController.shutdown(); } catch (_) {}
     try { desktopService && desktopService.shutdown && desktopService.shutdown(); } catch (_) {}
   });

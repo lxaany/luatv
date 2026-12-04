@@ -17,5 +17,11 @@ contextBridge.exposeInMainWorld("xuperDesktopInfo", Object.freeze({
   setVideoProfile: payload => ipcRenderer.invoke("xuper:video-profile:set", payload),
   relaunchApp: () => ipcRenderer.invoke("xuper:app:relaunch"),
   getImageCacheStats: () => ipcRenderer.invoke("luatv:image-cache:stats"),
-  clearImageCache: () => ipcRenderer.invoke("luatv:image-cache:clear")
+  clearImageCache: () => ipcRenderer.invoke("luatv:image-cache:clear"),
+  getDesktopOptions: () => ipcRenderer.invoke("luatv:desktop:get"),
+  setDesktopOptions: payload => ipcRenderer.invoke("luatv:desktop:set", payload),
+  onHiddenToTray: fn => {
+    if (typeof fn !== "function") return;
+    ipcRenderer.on("luatv:hidden-to-tray", () => { try { fn(); } catch (_) {} });
+  }
 }));

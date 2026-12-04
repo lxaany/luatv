@@ -662,7 +662,7 @@
           if (liveBar) liveBar.classList.remove("dpb-mouse-visible");
           if (topTools) topTools.classList.remove("is-visible");
         }
-      }, 3600);
+      }, window.__luaBarMs || 3600); // Accesibilidad: tiempo configurable
     }
 
     function applyQualityToButton(btn) {
@@ -975,6 +975,18 @@
       isVod: isSeekableVod,
       togglePlay: toggleVodPlayPause,
       seekBy: seekBy,
+      // Posición real (segundos) y salto absoluto; sirve también en Modo Fluido.
+      current: function () { return parseClockSec(curTimeEl && curTimeEl.textContent); },
+      duration: function () { return getEffectiveDuration(); },
+      seekTo: function (sec) {
+        var dur = getEffectiveDuration();
+        if (!(dur > 180)) return false;
+        showBar(); // con la barra oculta el track mide 0 px y app.js no puede calcular la posición
+        if (isRelayVod() && window.__xuper && window.__xuper.seekAbs) { window.__xuper.seekAbs(sec); return true; }
+        commitSeekRatio(Math.max(0, Math.min(dur - 2, sec)) / dur);
+        updateBarState(); showBar();
+        return true;
+      },
       show: showBar,
       setSpeed: function (rate) { var i = speeds.indexOf(rate); if (i >= 0) applySpeed(i); },
       speed: function () { return speeds[speedIdx]; }

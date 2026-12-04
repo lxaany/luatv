@@ -36,6 +36,7 @@ data/
       dnsx.js                  resolución DNS-over-HTTPS propia
       netdiag.js               diagnóstico de red
       updater.js               chequeo de versión contra releases de GitHub
+      epg.js                   (NUEVO) guía XMLTV: descarga (gzip), cruza nombres de canales, método `epg`
     node_modules/ffmpeg-static/ffmpeg.exe   FFmpeg 9.0.2 (build de gyan.dev)
     ui/
       index.html               una sola página; carga CSS y JS en orden
@@ -46,11 +47,19 @@ data/
       js/desktop-window.js     tamaño/pantalla completa de la ventana
       js/desktop-media.js, js/desktop-video-intercept.js, js/webOSTV.js   soporte de video/compat
       js/desktop-ui.js         (NUEVO) mejoras de interfaz para PC
-      js/luatv-art.js          (NUEVO) portadas de TMDB + paneles de Ajustes propios (window.LuaArt / window.LuaSettings)
+      js/luatv-keys.js         (NUEVO) atajos configurables + mando (Gamepad API); se carga antes de desktop-controls.js
+      js/luatv-kit.js          (NUEVO) window.LuaKit: controles, registro de paneles de Ajustes, svc() a la API local
+      js/luatv-art.js          (NUEVO) TMDB (portadas, sinopsis, puntajes, tráileres) + OMDb + window.LuaSettings
+      js/luatv-watch.js        (NUEVO) Seguir viendo, siguiente episodio con cuenta regresiva, Saltar intro
+      js/luatv-live.js         (NUEVO) guía de programación en la TV en vivo (window.LuaGuide)
+      js/luatv-profiles.js     (NUEVO) perfiles (infantil, PIN, "¿Quién está viendo?")
+      js/luatv-search.js       (NUEVO) buscador: recientes, filtros por tipo/género/año
+      js/luatv-extras.js       (NUEVO) accesibilidad, mini reproductor, tráileres del banner, panel Escritorio
       js/pc-theme.js           (NUEVO) tema estilo streaming: navbar, hero, PiP, OSD del reproductor
       css/style.css, clean.css, ui-refresh.css, settings-3196.css, desktop-patches.css
       css/desktop-ui.css       (NUEVO) estilos de las mejoras para PC
-      css/pc-theme.css         (NUEVO) tema visual completo (se carga último)
+      css/pc-theme.css         (NUEVO) tema visual completo
+      css/luatv-features.css   (NUEVO) estilos de todas las funciones luatv-*.js
 ```
 
 ## Arquitectura
@@ -167,6 +176,44 @@ data/
      o solo si a los 6,5 s no hay imagen (videos HEVC).
    - Perfil NVIDIA en main.js: `disable-accelerated-video-decode` (corrupción en HEVC).
    - **No** integrado: devmode.js, `rejectUnauthorized:!1`, disney-theme.css y el layout nuevo.
+
+15. **Tema monocromo** (blanco y negro, sin rojos ni azules): en `pc-theme.css` el acento es `--pc-accent` (#fff)
+   con `--pc-on-accent` (#0a0a0a) para el texto encima. En los CSS originales (style, clean, ui-refresh,
+   settings-3196, desktop-patches, desktop-ui) los colores saturados se pasaron a gris de igual luminancia y los
+   fondos de acento a blanco con texto negro (conversión por script; el diff está en git).
+   - Placeholders `assets/original/common/bg_placehoder_vertical.png` (mascota tenue sobre gris oscuro) e
+     `img_thubnail_default.png` (gris oscuro) reemplazan a los de Xuper.
+   - Detalle: géneros y países se traducen (`translateDetail`); con títulos largos se agregan
+     `.pc-compact`/`.pc-compact2` a `#screen-detail` hasta que el texto no tape los botones (`fitDetail`).
+   - Hero: la carga del fondo usa `showSeq` (la última llamada gana) porque la lista se rearma mientras carga.
+   - TV en vivo: estrellas discretas (blancas si es favorito), logos sobre #262626.
+
+16. **Funciones nuevas** (archivos `luatv-*.js`, estilos en `luatv-features.css`). Paneles de Ajustes nuevos (arreglo `Y`
+   de app.js): `watchopts`, `a11y`, `controls` (Preferencias), `profiles`, `guide` (Tu contenido), `desktop` (Sistema);
+   se registran con `LuaKit.panel(id, icono, fábrica)` y `LuaSettings.extend` los agrega.
+   - app.js expone en `__xuper`: `playEpisode`, `seekAbs`, `position`, `duration`, `seasonEpisodes(item)`, `openItem(item)`.
+     `Ql` (adelantar) usa la posición real (`Yl`) y la duración del relay; `Bo` marca `ee.epSwitchAt` y `ji` no guarda historial
+     en los 8 s siguientes (si no, el capítulo nuevo arrancaba en la posición del anterior).
+   - **Seguir viendo / siguiente episodio** (luatv-watch.js): progreso en `luatv.progress.v1`; cuenta regresiva al final y
+     "Saltar intro" solo con el video realmente reproduciendo (`videoPlaying`). Una película es serie solo si tiene >1 capítulo o temporada.
+   - **Guía (EPG)**: URL XMLTV en `luatv.epg.url`; `service/epg.js` cachea 3 h en memoria y en `<userData>/epg-cache`.
+     Línea "ahora" en cada canal, barra Ahora/A continuación bajo el video, línea en `#player-infobar`, guía completa con G.
+   - **Perfiles**: `luatv.profiles` + copia por perfil en `luatv.pdata.<id>` (historial, progreso, búsquedas); cambiar recarga la app.
+   - **Buscador**: `luatv.search.recent`; con filtros se usa una grilla propia (`.lua-sgrid`).
+   - **Atajos/mando**: `luatv.keys.v1`, `luatv.gamepad`. Flechas, Enter y Esc no se pueden reasignar.
+   - **Accesibilidad** (`luatv.a11y`): clases `lua-text-1/2`, `lua-contrast`, `lua-reduce-motion`, `lua-focus-strong` en `<html>`,
+     anuncios por aria-live (`.lua-sr`) y `window.__luaBarMs` (tiempo visible de la barra del reproductor).
+   - **Mini reproductor** (`luatv.mini`): `window.__luaMiniKeep` (llamado desde app.js en vez de `Ha()`) mueve el video en vivo a `.lua-mini`.
+   - **Tráileres** (`luatv.trailers`): iframe youtube-nocookie en el banner. Mientras espera (`.lua-trailer-wait`) o reproduce
+     (`.lua-trailer-on`) el banner no rota ni se rearma con la rotación de bentos de app.js (cada 5 s), y lo mismo con "Reducir
+     movimiento". `mute=1` no se respeta: se silencia por postMessage (`ytCmd`, enablejsapi). main.js manda Referer a YouTube.
+   - **Metadatos**: sinopsis es-MX y puntaje de TMDB (`luatv.tmdbd.v1:`); con clave de OMDb (`luatv.omdbKey`) también IMDb,
+     Rotten Tomatoes y Metacritic.
+   - **Bandeja**: `closeToTray` en `window-settings.json` (IPC `luatv:desktop:get/set`), iniciar con Windows (`setLoginItemSettings`).
+     Una segunda instancia muestra la ventana. El último canal ya lo recordaba app.js (`liveChannel`).
+   - `window.firstFocusable` (luatv-kit.js) arregla el error "firstFocusable is not defined" de app.js.
+   - Pruebas: con la ventana tapada Chromium pausa `requestAnimationFrame` y el tema no se aplica; lanzar con
+     `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding`.
 
 Respaldo de la app previa al tema: `_respaldo/app-original-20261203-2150.tar` (sin node_modules).
 

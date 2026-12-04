@@ -137,6 +137,7 @@
     this.timer = null;
     this.el = document.createElement("div");
     this.el.className = "pc-hero";
+    this.el._hero = this; // luatv-extras.js (tráileres) lee el título actual
     this.el.innerHTML =
       '<div class="pc-hero-bg"></div><div class="pc-hero-bg"></div>' +
       '<div class="pc-hero-vignette"></div>' +
@@ -179,6 +180,11 @@
     var list = this.collect();
     if (!list.length) return false;
     var changed = list.length !== this.items.length || list.some(function (x, i) { return !this.items[i] || this.items[i].item !== x.item; }, this);
+    // Los bentos de app.js rotan su contenido cada 5 s: mientras se espera o se ve un
+    // tráiler, el banner se queda con lo que muestra (open() abre el ítem guardado).
+    // Lo mismo con "Reducir movimiento" (Accesibilidad): el banner no cambia solo.
+    if (changed && this.items.length && (this.el.classList.contains("lua-trailer-wait") || this.el.classList.contains("lua-trailer-on") ||
+        document.documentElement.classList.contains("lua-reduce-motion"))) return true;
     this.items = list;
     if (changed) {
       if (this.index >= list.length) this.index = 0;
@@ -208,6 +214,8 @@
     if (!this.items.length) return;
     this.index = (i + this.items.length) % this.items.length;
     var entry = this.items[this.index], it = entry.item, self = this;
+    try { this.el.dispatchEvent(new CustomEvent("pchero", { detail: it })); } catch (_) {}
+    var seq = this.showSeq = (this.showSeq || 0) + 1; // la última llamada gana aunque se rearme la lista
     var info = $(".pc-hero-info", this.el);
     var apply = function () {
       var kind = String(it.kind || (it.type === "movie" ? "película" : it.type === "series" ? "serie" : "") || "").toUpperCase();
@@ -232,7 +240,7 @@
     var art = window.LuaArt && window.LuaArt.enabled() ? window.LuaArt.backdropFor(it) : Promise.resolve("");
     art.then(function (tmdb) { return tmdb || itemImage(it); }, function () { return itemImage(it); }).then(function (src) {
     loadImage(src, function (url) {
-      if (self.items[self.index] !== entry) return;
+      if (self.showSeq !== seq) return;
       var next = self.bgs[1 - self.bgFront], prev = self.bgs[self.bgFront];
       next.style.backgroundImage = url ? 'url("' + url.replace(/"/g, "%22") + '")' : "none";
       // Forzar reflow para reiniciar la transición
@@ -252,6 +260,8 @@
       if (!self.el.isConnected || !isActive("screen-home") || self.hover || self.items.length < 2) return;
       if (self.el.querySelector(".is-focused")) return; // no cambiar mientras el usuario está en los botones
       if (self.page.scrollTop > 500) return;
+      // Sin rotación con un tráiler en curso o con "Reducir movimiento"
+      if (self.el.classList.contains("lua-trailer-on") || self.el.classList.contains("lua-trailer-wait") || document.documentElement.classList.contains("lua-reduce-motion")) return;
       self.show(self.index + 1);
     }, 9000);
   };
@@ -259,8 +269,10 @@
     var entry = this.items[this.index];
     if (!entry) return;
     var b = entry.bento;
-    if (!b || typeof b._activate !== "function") return;
-    b._activate();
+    var x = window.__xuper;
+    if (x && typeof x.openItem === "function" && entry.item) x.openItem(entry.item);
+    else if (b && typeof b._activate === "function") b._activate();
+    else return;
     if (!autoplay) return;
     var tries = 0;
     var wait = setInterval(function () {
@@ -397,9 +409,51 @@
      4. DETALLE: imagen de fondo
      ======================================================================= */
   var lastDetailImg = "";
+  var COUNTRIES_ES = {
+    "united states": "Estados Unidos", "united states of america": "Estados Unidos", "usa": "Estados Unidos",
+    "united kingdom": "Reino Unido", "uk": "Reino Unido", "japan": "Japón", "south korea": "Corea del Sur",
+    "korea": "Corea del Sur", "france": "Francia", "spain": "España", "mexico": "México", "canada": "Canadá",
+    "germany": "Alemania", "italy": "Italia", "brazil": "Brasil", "india": "India", "china": "China",
+    "australia": "Australia", "argentina": "Argentina", "colombia": "Colombia", "chile": "Chile",
+    "ireland": "Irlanda", "new zealand": "Nueva Zelanda", "sweden": "Suecia", "norway": "Noruega",
+    "denmark": "Dinamarca", "belgium": "Bélgica", "netherlands": "Países Bajos", "russia": "Rusia",
+    "turkey": "Turquía", "thailand": "Tailandia", "taiwan": "Taiwán", "hong kong": "Hong Kong", "peru": "Perú"
+  };
+  Object.assign(GENRES_ES, {
+    "sci-fi & fantasy": "Ciencia ficción y fantasía", "action & adventure": "Acción y aventura",
+    kids: "Infantil", reality: "Reality", "war & politics": "Bélica y política", soap: "Telenovela",
+    talk: "Entrevistas", news: "Noticias", biography: "Biografía", sport: "Deportes", musical: "Musical"
+  });
+  /** Traduce géneros y países que el catálogo trae en inglés. */
+  function translateDetail(scr) {
+    var chips = scr.querySelectorAll(".detail-genres .chip, .detail-badge");
+    for (var i = 0; i < chips.length; i++) {
+      var el = chips[i];
+      if (el.children.length) continue;
+      var raw = el.textContent.trim(), k = raw.toLowerCase();
+      var es = el.classList.contains("chip") ? GENRES_ES[k] : COUNTRIES_ES[k];
+      if (es && es !== raw) el.textContent = es;
+    }
+  }
+  /** Con títulos largos el texto chocaba con los botones: se compacta hasta que entre. */
+  function fitDetail(scr) {
+    var left = $("#detail-left", scr), btns = $("#detail-buttons", scr), title = $(".detail-title", scr);
+    if (!left || !btns) return;
+    var key = (title ? title.textContent : "") + "|" + left.textContent.length;
+    if (scr.dataset.pcFitKey !== key) {
+      scr.dataset.pcFitKey = key;
+      scr.classList.remove("pc-compact", "pc-compact2");
+    }
+    var overflow = left.getBoundingClientRect().bottom > btns.getBoundingClientRect().top - 12;
+    if (!overflow) return;
+    if (!scr.classList.contains("pc-compact")) scr.classList.add("pc-compact");
+    else if (!scr.classList.contains("pc-compact2")) scr.classList.add("pc-compact2");
+  }
   function syncDetail() {
     var scr = document.getElementById("screen-detail");
     if (!scr || !scr.classList.contains("is-active")) return;
+    translateDetail(scr);
+    fitDetail(scr);
     var img = $("#detail-player .detail-player-poster", scr);
     var src = img ? (img.currentSrc || img.src || img.getAttribute("data-poster-src") || "") : "";
     if (src && src !== lastDetailImg) {
@@ -499,7 +553,7 @@
       if (!playerActive() || !video) return;
       if (video.paused || panelOpen()) { wake(); return; }
       player.classList.add("pc-idle");
-    }, 3200);
+    }, window.__luaBarMs ? window.__luaBarMs - 400 : 3200);
   }
   function osd(icon, text) {
     if (!player) return;

@@ -8,8 +8,10 @@
   --pc-bg: #141414;
   --pc-bg-2: #181818;
   --pc-panel: #1f1f1f;
-  --pc-red: #e50914;
-  --pc-red-2: #b20710;
+  /* Acento monocromo: blanco sobre negro, texto negro sobre el acento */
+  --pc-accent: #ffffff;
+  --pc-accent-2: #d6d6d6;
+  --pc-on-accent: #0a0a0a;
   --pc-text: #e5e5e5;
   --pc-text-2: #b3b3b3;
   --pc-text-3: #808080;
@@ -41,7 +43,7 @@ html body ::-webkit-scrollbar-thumb {
   border-radius: 10px !important; min-height: 60px;
 }
 html body ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.45) !important; }
-html body ::-webkit-scrollbar-thumb:active { background-color: var(--pc-red) !important; }
+html body ::-webkit-scrollbar-thumb:active { background-color: var(--pc-accent) !important; }
 html body ::-webkit-scrollbar-corner,
 html body ::-webkit-scrollbar-button { display: none !important; background: transparent !important; }
 
@@ -60,7 +62,7 @@ html body #screen-welcome { background: #000 !important; }
 #screen-welcome .welcome-logo img {
   width: 100% !important; height: 100% !important; margin: 0 !important;
   max-width: none !important; object-fit: contain !important;
-  filter: drop-shadow(0 12px 40px rgba(229,9,20,.35)) !important;
+  filter: drop-shadow(0 12px 40px rgba(255,255,255,.12)) !important;
 }
 #screen-welcome .welcome-name {
   position: absolute !important;
@@ -70,9 +72,9 @@ html body #screen-welcome { background: #000 !important; }
   font-family: var(--pc-font) !important;
   font-size: 128px !important; line-height: 140px !important;
   font-weight: 900 !important; letter-spacing: -2px !important;
-  color: var(--pc-red) !important;
-  text-shadow: 0 10px 50px rgba(229, 9, 20, .35) !important;
-  background: none !important; -webkit-text-fill-color: var(--pc-red) !important;
+  color: var(--pc-accent) !important;
+  text-shadow: 0 10px 50px rgba(255,255,255,.12) !important;
+  background: none !important; -webkit-text-fill-color: var(--pc-accent) !important;
   animation: pcSplashIn 1.1s cubic-bezier(.2,.8,.2,1) both;
 }
 #screen-welcome .welcome-version {
@@ -90,7 +92,7 @@ html body #screen-welcome { background: #000 !important; }
   height: 4px !important; border-radius: 4px !important;
   background: rgba(255,255,255,.12) !important; overflow: hidden;
 }
-#screen-welcome .welcome-loader-fill { background: var(--pc-red) !important; box-shadow: none !important; }
+#screen-welcome .welcome-loader-fill { background: var(--pc-accent) !important; box-shadow: none !important; }
 @keyframes pcSplashIn {
   from { opacity: 0; transform: scale(.86); letter-spacing: 18px; }
   to   { opacity: 1; transform: scale(1); letter-spacing: -2px; }
@@ -118,7 +120,7 @@ html body #screen-home #home-tabs.home-tabs.is-expanded {
   border: 0 !important; box-shadow: none !important;
   transform: none !important; translate: none !important;
   z-index: 60 !important;
-  transition: background-color .35s ease !important;
+  transition: none !important;
 }
 html body #screen-home.pc-scrolled #home-tabs.home-tabs { background-color: rgba(20,20,20,.97) !important; }
 
@@ -139,7 +141,7 @@ html body #screen-home #home-tabs.home-tabs::after {
   font-family: var(--pc-font) !important;
   font-size: 38px !important; line-height: 44px !important;
   font-weight: 900 !important; letter-spacing: -1px !important;
-  color: var(--pc-red) !important;
+  color: var(--pc-accent) !important;
   display: block !important;
   text-shadow: none !important;
 }
@@ -328,7 +330,7 @@ html body #app .history-rail-bar {
   height: 4px !important; border-radius: 0 !important;
   background: rgba(255,255,255,.3) !important;
 }
-html body #app .history-rail-fill { background: var(--pc-red) !important; border-radius: 0 !important; box-shadow: none !important; }
+html body #app .history-rail-fill { background: var(--pc-accent) !important; border-radius: 0 !important; box-shadow: none !important; }
 html body #app .history-rail-badge {
   background: rgba(0,0,0,.65) !important; color: #fff !important;
   border: 0 !important; border-radius: 4px !important;
@@ -383,8 +385,8 @@ html body #app .poster.see-more .see-more-count { font-size: 17px !important; co
 .pc-hero-vignette {
   position: absolute; inset: 0;
   background:
-    linear-gradient(77deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 38%, rgba(0,0,0,0) 62%),
-    linear-gradient(180deg, rgba(20,20,20,0) 55%, rgba(20,20,20,.65) 80%, var(--pc-bg) 100%);
+    linear-gradient(77deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.62) 34%, rgba(0,0,0,.18) 56%, rgba(0,0,0,0) 68%),
+    linear-gradient(180deg, rgba(20,20,20,.35) 0%, rgba(20,20,20,0) 18%, rgba(20,20,20,0) 55%, rgba(20,20,20,.7) 80%, var(--pc-bg) 100%);
 }
 .pc-hero-info {
   position: absolute;
@@ -399,7 +401,7 @@ html body #app .poster.see-more .see-more-count { font-size: 17px !important; co
   text-transform: uppercase; color: var(--pc-text-2);
 }
 .pc-hero-kicker b {
-  color: var(--pc-red); font-weight: 900; font-size: 30px; letter-spacing: 0;
+  color: var(--pc-accent); font-weight: 900; font-size: 30px; letter-spacing: 0;
 }
 .pc-hero-title {
   margin: 14px 0 0;
@@ -413,7 +415,7 @@ html body #app .poster.see-more .see-more-count { font-size: 17px !important; co
   margin-top: 18px;
   font-size: 22px; font-weight: 600; color: var(--pc-text);
 }
-.pc-hero-meta .pc-score { color: #46d369; font-weight: 800; }
+.pc-hero-meta .pc-score { color: #fff; font-weight: 800; }
 .pc-hero-meta .pc-pill {
   padding: 1px 9px; border: 1px solid rgba(255,255,255,.45); border-radius: 4px;
   font-size: 18px; color: var(--pc-text-2);
@@ -490,7 +492,7 @@ html body #app .live-row .row-name { font-size: 22px !important; }
 html body #app .fast-btn { background: transparent !important; border-radius: 6px !important; }
 html body #app .live-row.is-focused,
 html body #app .live-row:hover { background: rgba(255,255,255,.1) !important; }
-html body #app .live-row.is-current { box-shadow: inset 4px 0 0 var(--pc-red) !important; }
+html body #app .live-row.is-current { box-shadow: inset 4px 0 0 var(--pc-accent) !important; }
 
 /* =========================================================================
    DETALLE DEL TÍTULO
@@ -516,7 +518,7 @@ html body #screen-detail #detail-left.detail-left {
   left: 80px !important; top: 56px !important;
   width: 900px !important; height: auto !important;
 }
-html body #screen-detail .detail-update { margin-top: 10px !important; font-size: 22px !important; font-weight: 700 !important; color: #46d369 !important; }
+html body #screen-detail .detail-update { margin-top: 10px !important; font-size: 22px !important; font-weight: 700 !important; color: #d6d6d6 !important; }
 html body #screen-detail .detail-synopsis .detail-more { background: #141414 !important; color: #fff !important; font-weight: 700 !important; padding-left: 8px !important; }
 html body #screen-detail .detail-synopsis .detail-more.is-focused { box-shadow: 0 0 0 2px #fff !important; border-radius: 4px; }
 html body #screen-detail .detail-titlewrap { display: flex !important; align-items: baseline !important; gap: 8px 22px !important; flex-wrap: wrap; height: auto !important; overflow: visible !important; }
@@ -529,8 +531,8 @@ html body #screen-detail .detail-title {
   display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important;
   text-shadow: 2px 4px 16px rgba(0,0,0,.5) !important;
 }
-html body #screen-detail .detail-score { color: #46d369 !important; font-size: 28px !important; font-weight: 800 !important; }
-html body #screen-detail .detail-score-star { color: #46d369 !important; }
+html body #screen-detail .detail-score { color: #fff !important; font-size: 28px !important; font-weight: 800 !important; }
+html body #screen-detail .detail-score-star { color: #fff !important; }
 html body #screen-detail .detail-meta { margin-top: 14px !important; display: flex !important; flex-wrap: wrap; gap: 14px !important; align-items: center; }
 html body #screen-detail .detail-badge {
   font-size: 22px !important; font-weight: 600 !important; color: var(--pc-text) !important;
@@ -622,7 +624,7 @@ html body #screen-detail #detail-bottom.detail-bottom {
   width: 1920px !important; height: 496px !important;
   padding: 0 !important; box-sizing: border-box !important;
 }
-/* Temporadas: pestañas de texto; episodios: cuadros grises, el actual en rojo */
+/* Temporadas: pestañas de texto; episodios: cuadros grises, el actual en blanco */
 html body #screen-detail .detail-seasons-rail { left: 80px !important; top: 0 !important; width: 1760px !important; height: 56px !important; gap: 6px !important; }
 html body #screen-detail .detail-season-btn {
   height: 48px !important; line-height: 48px !important; padding: 0 16px !important;
@@ -630,7 +632,7 @@ html body #screen-detail .detail-season-btn {
   font-size: 22px !important; font-weight: 600 !important; color: var(--pc-text-3) !important;
 }
 html body #screen-detail .detail-season-btn:hover { color: #fff !important; }
-html body #screen-detail .detail-season-btn.is-selected { color: #fff !important; box-shadow: inset 0 -3px 0 var(--pc-red) !important; }
+html body #screen-detail .detail-season-btn.is-selected { color: #fff !important; box-shadow: inset 0 -3px 0 var(--pc-accent) !important; }
 html body #screen-detail .detail-season-btn.is-focused { color: #fff !important; background: rgba(255,255,255,.12) !important; box-shadow: inset 0 0 0 2px #fff !important; }
 html body #screen-detail .detail-episodes { left: 80px !important; top: 62px !important; width: 1760px !important; gap: 8px !important; }
 html body #screen-detail .detail-episode {
@@ -639,7 +641,8 @@ html body #screen-detail .detail-episode {
 }
 html body #screen-detail .detail-episode .ep-num { width: 84px !important; height: 56px !important; line-height: 56px !important; font-size: 22px !important; font-weight: 700 !important; color: var(--pc-text) !important; }
 html body #screen-detail .detail-episode:hover { background: rgba(255,255,255,.18) !important; }
-html body #screen-detail .detail-episode.is-playing { background: var(--pc-red) !important; }
+html body #screen-detail .detail-episode.is-playing { background: var(--pc-accent) !important; }
+html body #screen-detail .detail-episode.is-playing, html body #screen-detail .detail-episode.is-playing * { color: var(--pc-on-accent) !important; }
 html body #screen-detail .detail-episode.is-playing .ep-num { color: #fff !important; }
 html body #screen-detail .detail-episode.is-focused { box-shadow: 0 0 0 3px #fff !important; transform: scale(1.06); }
 html body #screen-detail .detail-related {
@@ -709,11 +712,11 @@ html body #screen-search #search-keyboard .kb-action {
 }
 html body #screen-search #search-keyboard .kb-action.go {
   width: auto !important; padding: 0 28px !important;
-  background: var(--pc-red) !important;
+  background: var(--pc-accent) !important; color: var(--pc-on-accent) !important;
   font-size: 23px !important; font-weight: 700 !important;
 }
 html body #screen-search #search-keyboard .kb-action:hover { background: rgba(255,255,255,.18) !important; }
-html body #screen-search #search-keyboard .kb-action.go:hover { background: var(--pc-red-2) !important; }
+html body #screen-search #search-keyboard .kb-action.go:hover { background: var(--pc-accent-2) !important; }
 html body #screen-search #search-keyboard .kb-action.is-focused { box-shadow: 0 0 0 3px #fff !important; }
 html body #screen-search .pc-search-back {
   position: absolute; left: var(--pc-pad); top: 46px;
@@ -833,14 +836,14 @@ html body #screen-player #vod-seekbar.vod-seekbar {
 html body #screen-player #vod-seekbar.vod-seekbar:hover,
 html body #screen-player #vod-seekbar.vod-seekbar.is-scrubbing { height: 10px !important; }
 html body #screen-player #vod-seekbar::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; bottom: -14px; }
-html body #screen-player .vod-seek-buffered { background: rgba(255,255,255,.42) !important; border-radius: 3px !important; height: 100% !important; top: 0 !important; }
-html body #screen-player .vod-seek-progress { background: var(--pc-red) !important; border-radius: 3px !important; height: 100% !important; top: 0 !important; box-shadow: none !important; }
+html body #screen-player .vod-seek-buffered { background: rgba(255,255,255,.3) !important; border-radius: 3px !important; height: 100% !important; top: 0 !important; }
+html body #screen-player .vod-seek-progress { background: var(--pc-accent) !important; border-radius: 3px !important; height: 100% !important; top: 0 !important; box-shadow: none !important; }
 html body #screen-player .vod-seek-thumb {
   width: 22px !important; height: 22px !important;
   top: 50% !important; margin: -11px 0 0 -11px !important;
   border: 0 !important; border-radius: 50% !important;
-  background: var(--pc-red) !important;
-  box-shadow: 0 0 0 0 rgba(229,9,20,.5) !important;
+  background: var(--pc-accent) !important;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.25) !important;
   transform: none !important;
 }
 html body #screen-player .dpb-hover-time {
@@ -895,7 +898,7 @@ html body #screen-player .dpb-native-controls .dpb-btn:hover { transform: scale(
 html body #screen-player .dpb-native-controls .dpb-btn:focus-visible { outline: 0 !important; box-shadow: 0 0 0 3px #fff !important; }
 html body #screen-player .dpb-native-controls .dpb-btn.is-on { color: #fff !important; }
 html body #screen-player .dpb-native-controls .dpb-btn.is-on::after {
-  content: ""; position: absolute; left: 22%; right: 22%; bottom: 6px; height: 3px; border-radius: 2px; background: var(--pc-red);
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 6px; height: 3px; border-radius: 2px; background: var(--pc-accent);
 }
 html body #screen-player .dpb-native-controls .dpb-play svg { width: 46px; height: 46px; }
 html body #screen-player .dpb-native-controls .dpb-text { font-size: 20px !important; padding: 0 16px !important; }
@@ -909,7 +912,7 @@ html body #screen-player .dpb-vol-group .dpb-vol {
   width: 0 !important; opacity: 0;
   margin: 0 !important;
   transition: width .2s ease, opacity .2s ease, margin .2s ease;
-  accent-color: var(--pc-red);
+  accent-color: var(--pc-accent);
   cursor: pointer;
 }
 html body #screen-player .dpb-vol-group:hover .dpb-vol,
@@ -930,7 +933,7 @@ html body #screen-player .dpb-speed-opt {
   border-radius: 4px !important;
 }
 html body #screen-player .dpb-speed-opt:hover { background: rgba(255,255,255,.1) !important; }
-html body #screen-player .dpb-speed-opt.is-active { color: #fff !important; font-weight: 700 !important; box-shadow: inset 3px 0 0 var(--pc-red) !important; }
+html body #screen-player .dpb-speed-opt.is-active { color: #fff !important; font-weight: 700 !important; box-shadow: inset 3px 0 0 var(--pc-accent) !important; }
 
 /* Botón "volver" arriba a la izquierda */
 .pc-player-back {
@@ -1025,7 +1028,7 @@ html body #app .desktop-cast-panel {
   border-radius: 8px !important;
   box-shadow: 0 30px 80px rgba(0,0,0,.7) !important;
 }
-html body #app .du-btn-primary, html body #app .dps-exit-btn, html body #app .da-exit-btn { background: var(--pc-red) !important; border: 0 !important; color: #fff !important; }
+html body #app .du-btn-primary, html body #app .dps-exit-btn, html body #app .da-exit-btn { background: var(--pc-accent) !important; border: 0 !important; color: var(--pc-on-accent) !important; }
 html body #app #da-btn-write-url { display: none !important; }
 
 /* Barra superior del reproductor: sin botones repetidos */
@@ -1039,7 +1042,7 @@ html body #screen-search .search-suggestions .sugg-label,
 html body #screen-search .search-suggestions > span:first-child { color: var(--pc-text-2) !important; }
 
 /* =========================================================================
-   Ajustes / Mi cuenta: estilo oscuro con acento rojo (sin azul de TV)
+   Ajustes / Mi cuenta: estilo oscuro monocromo (sin azul de TV)
    ========================================================================= */
 html body #screen-settings { background: var(--pc-bg) !important; }
 html body #screen-settings .settings-menu { background: #0b0b0b !important; }
@@ -1052,11 +1055,11 @@ html body #screen-settings .settings-item.is-focused,
 html body #screen-settings .settings-item.is-selected,
 html body #screen-settings .settings-item.is-active {
   background: rgba(255,255,255,.1) !important;
-  box-shadow: inset 4px 0 0 var(--pc-red) !important;
+  box-shadow: inset 4px 0 0 var(--pc-accent) !important;
   transform: none !important;
 }
 html body #screen-settings .settings-item .settings-icon { background: rgba(255,255,255,.06) !important; color: #fff !important; }
-html body #screen-settings .settings-item.is-focused .settings-icon { background: var(--pc-red) !important; }
+html body #screen-settings .settings-item.is-focused .settings-icon { background: var(--pc-accent) !important; color: var(--pc-on-accent) !important; }
 html body #screen-settings .settings-item .settings-desc { color: #a3a3a3 !important; }
 html body #screen-settings .account-metric-card,
 html body #screen-settings .account-card,
@@ -1076,7 +1079,7 @@ html body #screen-settings .history-tab.is-active {
 }
 html body #screen-settings .account-action-btn.is-focused svg { color: #000 !important; stroke: currentColor; }
 html body #screen-settings .history-card.is-focused { box-shadow: 0 0 0 4px #fff !important; }
-html body #screen-settings .history-progress { background: var(--pc-red) !important; }
+html body #screen-settings .history-progress { background: var(--pc-accent) !important; }
 html body #screen-settings .account-badge.pc-hide { display: none !important; }
 html body #screen-settings .focusable.is-focused:not(.settings-item):not(.account-action-btn):not(.history-card):not(.history-tab):not(.custom-src-btn) {
   box-shadow: 0 0 0 3px #fff !important;
@@ -1091,7 +1094,7 @@ html body .desktop-catalog-overlay { background: var(--pc-bg) !important; }
 html body .dcat-header { background: #0b0b0b !important; border-bottom: 1px solid rgba(255,255,255,.06) !important; padding: 18px 60px !important; }
 html body .dcat-tab { background: transparent !important; border: 0 !important; color: #b3b3b3 !important; border-radius: 4px !important; font-weight: 600 !important; }
 html body .dcat-tab:hover { color: #fff !important; background: rgba(255,255,255,.08) !important; }
-html body .dcat-tab.is-active { color: #fff !important; background: transparent !important; box-shadow: inset 0 -3px 0 var(--pc-red) !important; }
+html body .dcat-tab.is-active { color: #fff !important; background: transparent !important; box-shadow: inset 0 -3px 0 var(--pc-accent) !important; }
 html body .dcat-select, html body .dcat-search { background: #000 !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 4px !important; color: #fff !important; }
 html body .dcat-search:focus { border-color: #fff !important; outline: 0 !important; }
 html body .dcat-close { background: transparent !important; border: 0 !important; }
@@ -1106,7 +1109,7 @@ html body .dcat-poster-wrap { border-radius: 6px !important; background: #222 !i
 html body .dcat-card:hover, html body .dcat-card:focus-visible { transform: scale(1.06) !important; z-index: 2; }
 html body .dcat-card:hover .dcat-poster-wrap, html body .dcat-card:focus-visible .dcat-poster-wrap { box-shadow: 0 0 0 3px #fff, 0 12px 30px rgba(0,0,0,.6) !important; }
 html body .dcat-card:focus-visible { outline: 0 !important; }
-html body .dcat-badge { color: #46d369 !important; background: rgba(0,0,0,.75) !important; }
+html body .dcat-badge { color: #fff !important; background: rgba(0,0,0,.75) !important; }
 html body .dcat-card-title { padding: 8px 2px 0 !important; font-size: 14px !important; font-weight: 600 !important; color: #e5e5e5 !important; }
 html body .dcat-page-btn { background: rgba(109,109,110,.5) !important; border: 0 !important; border-radius: 4px !important; color: #fff !important; }
 html body .dcat-page-btn:hover:not(:disabled) { background: #fff !important; color: #000 !important; }
@@ -1145,7 +1148,7 @@ html body #screen-settings .lua-panel { padding: 40px 60px !important; box-sizin
   background: #1f1f1f; border: 1px solid rgba(255,255,255,.06); border-radius: 10px;
   padding: 28px 32px; margin: 0 0 24px; max-width: 1200px;
 }
-.lua-panel .lua-label { font-size: 18px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--pc-red); margin-bottom: 16px; }
+.lua-panel .lua-label { font-size: 18px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--pc-accent); margin-bottom: 16px; }
 .lua-panel .lua-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
 .lua-panel .lua-input {
   flex: 1; min-width: 520px; height: 60px; padding: 0 20px; box-sizing: border-box;
@@ -1164,13 +1167,13 @@ html body #screen-settings .lua-panel { padding: 40px 60px !important; box-sizin
 .lua-panel .lua-btn.lua-btn-ghost { background: transparent; border: 2px solid rgba(255,255,255,.25); }
 .lua-panel .lua-btn.is-focused { box-shadow: 0 0 0 3px #141414, 0 0 0 6px #fff; transform: scale(1.03); }
 .lua-panel .lua-status { font-size: 20px; color: #b3b3b3; min-height: 28px; }
-.lua-panel .lua-status.is-ok { color: #46d369; }
-.lua-panel .lua-status.is-error { color: #ff6b6b; }
+.lua-panel .lua-status.is-ok { color: #9d9d9d; }
+.lua-panel .lua-status.is-error { color: #979797; }
 .lua-panel .lua-help { font-size: 18px; color: #808080; margin: 14px 0 0; line-height: 1.5; }
 .lua-panel .lua-stat { font-size: 24px; font-weight: 700; margin: 0 0 18px; }
 .lua-about-head { display: flex; align-items: center; gap: 30px; margin-bottom: 30px; }
 .lua-about-logo { width: 150px; height: 150px; object-fit: contain; }
-.lua-about-name { font-size: 64px; font-weight: 900; color: var(--pc-red); letter-spacing: -1px; }
+.lua-about-name { font-size: 64px; font-weight: 900; color: var(--pc-accent); letter-spacing: -1px; }
 .lua-panel .lua-kv { display: flex; gap: 24px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 21px; }
 .lua-panel .lua-kv:last-child { border-bottom: 0; }
 .lua-panel .lua-kv span { width: 220px; flex: none; color: #808080; }
@@ -1243,7 +1246,7 @@ html body #screen-settings .settings-panel .pb-opt.is-focused {
 html body #screen-settings .settings-right .settings-panel { background: transparent !important; }
 html body #screen-settings .settings-panel .pb-opt span[style*="background"] { padding: 6px 10px !important; border-radius: 4px; line-height: 1 !important; }
 
-/* Pantalla y rendimiento: perfiles gráficos con el tema oscuro/rojo */
+/* Pantalla y rendimiento: perfiles gráficos con el tema monocromo */
 html body #screen-settings .gpu-prof-box {
   background: #1f1f1f !important; border: 1px solid rgba(255,255,255,.06) !important; border-radius: 10px !important;
   box-shadow: none !important; padding: 28px 32px !important; margin-top: 20px !important; max-width: 1300px;
@@ -1256,11 +1259,11 @@ html body #screen-settings .gpu-prof-card {
   box-shadow: none !important; padding: 18px 20px !important; cursor: pointer; text-align: left;
 }
 html body #screen-settings .gpu-prof-card:hover { border-color: rgba(255,255,255,.4) !important; }
-html body #screen-settings .gpu-prof-card.is-selected { border-color: var(--pc-red) !important; background: rgba(229,9,20,.08) !important; }
+html body #screen-settings .gpu-prof-card.is-selected { border-color: var(--pc-accent) !important; background: rgba(255,255,255,.08) !important; }
 html body #screen-settings .gpu-prof-card.is-focused { box-shadow: 0 0 0 3px #1f1f1f, 0 0 0 6px #fff !important; }
 html body #screen-settings .gpu-prof-card-name { font-size: 21px !important; color: #fff !important; }
 html body #screen-settings .gpu-prof-card-desc { font-size: 17px !important; line-height: 1.45 !important; color: #a3a3a3 !important; }
-html body #screen-settings .gpu-prof-badge { background: var(--pc-red) !important; color: #fff !important; border-radius: 4px !important; }
+html body #screen-settings .gpu-prof-badge { background: var(--pc-accent) !important; color: var(--pc-on-accent) !important; border-radius: 4px !important; }
 html body #screen-settings .gpu-prof-status { color: #b3b3b3 !important; font-size: 18px !important; }
 html body #screen-settings .gpu-prof-relaunch { background: #fff !important; color: #000 !important; border: 0 !important; border-radius: 6px !important; font-weight: 700 !important; }
 
@@ -1300,5 +1303,59 @@ html body #screen-settings .settings-panel .dg-foot { font-size: 18px !important
 html body #screen-settings .settings-panel.is-active .dg-note { left: 0 !important; }
 
 /* Botón "Reparar video" activo (codificador H.264) */
-html body #screen-player .desktop-player-tools #desktop-fix-video.is-on { background: rgba(229,9,20,.75) !important; }
-html body #screen-player .desktop-player-tools #desktop-fix-video.is-on:hover { background: rgba(229,9,20,.95) !important; }
+html body #screen-player .desktop-player-tools #desktop-fix-video.is-on { background: #fff !important; color: var(--pc-on-accent) !important; }
+html body #screen-player .desktop-player-tools #desktop-fix-video.is-on:hover { background: var(--pc-accent-2) !important; }
+
+/* =========================================================================
+   Pulido monocromo: estados de foco, selección y TV en vivo
+   ========================================================================= */
+/* Navbar: la pestaña actual va en negrita con una línea fina; el foco es un fondo suave */
+html body #screen-home #home-tabs .tab-item.is-selected { box-shadow: inset 0 -2px 0 #fff !important; border-radius: 0 !important; }
+html body #screen-home #home-tabs .tab-item.is-focused { background: rgba(255,255,255,.1) !important; box-shadow: none !important; border-radius: 6px !important; }
+html body #screen-home #home-tabs .tab-item.is-selected.is-focused { box-shadow: inset 0 -2px 0 #fff !important; border-radius: 6px 6px 0 0 !important; }
+
+/* TV en vivo: más aire bajo la barra superior */
+html body #screen-home #home-pages:not(.pc-vod) .live-main,
+html body #screen-home #home-pages:not(.pc-vod) .live-focus { top: 34px !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-fast { top: 34px !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-list { top: 104px !important; }
+
+/* Lista de canales: logos sobre fondo oscuro, estrella discreta */
+html body #app .live-row .row-icon { background-color: #262626 !important; border-radius: 8px !important; }
+html body #app .live-row .channel-star {
+  width: 38px !important; height: 38px !important; right: 12px !important;
+  color: rgba(255,255,255,.32) !important; text-shadow: none !important;
+  transition: color .15s ease;
+}
+html body #app .live-row .channel-star svg { width: 24px; height: 24px; }
+html body #app .live-row:hover .channel-star,
+html body #app .live-row.is-focused .channel-star { color: rgba(255,255,255,.8) !important; }
+html body #app .live-row .channel-star:has(path[fill="currentColor"]) { color: #fff !important; }
+html body #app .live-row .channel-star.is-focused { background: #fff !important; color: #0a0a0a !important; box-shadow: none !important; }
+html body #app .live-row .row-name { right: 56px !important; }
+html body #app .live-row.is-current:not(.is-focused) { background: rgba(255,255,255,.08) !important; box-shadow: inset 4px 0 0 #fff !important; }
+html body #app .player-channels .pc-row.is-current:not(.is-focused) { background: rgba(255,255,255,.08) !important; box-shadow: inset 4px 0 0 #fff !important; }
+html body #app .fast-btn.is-focused { background: #fff !important; color: #0a0a0a !important; box-shadow: none !important; }
+html body #app .fast-btn:hover { background: rgba(255,255,255,.12) !important; }
+
+/* Mensaje "Cargando canal…": panel oscuro en vez del recuadro gris */
+html body #app .live-main.is-preview-loading .live-preview-status { background: rgba(0,0,0,.55) !important; font-weight: 600 !important; }
+html body #app .live-main .live-logo { opacity: .25 !important; filter: grayscale(1) !important; }
+
+/* Detalle: lado izquierdo más oscuro para que el texto contraste sobre cualquier imagen */
+html body #screen-detail::after {
+  background:
+    linear-gradient(90deg, rgba(20,20,20,.94) 0%, rgba(20,20,20,.82) 34%, rgba(20,20,20,.25) 58%, rgba(20,20,20,0) 72%),
+    linear-gradient(180deg, rgba(20,20,20,.2) 0%, rgba(20,20,20,.7) 50%, var(--pc-bg) 70%) !important;
+}
+/* Títulos largos: se achica el texto para que no tape los botones */
+html body #screen-detail.pc-compact .detail-title { font-size: 46px !important; line-height: 54px !important; max-height: 108px !important; }
+html body #screen-detail.pc-compact .detail-synopsis .text { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; }
+html body #screen-detail.pc-compact .detail-row { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+html body #screen-detail.pc-compact .detail-meta,
+html body #screen-detail.pc-compact .detail-genres { margin-top: 8px !important; }
+html body #screen-detail.pc-compact2 .detail-credits-block .detail-row + .detail-row { display: none !important; }
+html body #screen-detail.pc-compact2 .detail-synopsis .text { -webkit-line-clamp: 1; }
+/* Nombres de los títulos relacionados: blanco al enfocar */
+html body #screen-detail .cell:has(.poster.is-focused) .d-name,
+html body #screen-detail .cell:has(.poster:hover) .d-name { color: #fff !important; }

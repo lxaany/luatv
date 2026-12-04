@@ -100,7 +100,7 @@
     card.className = "pcs-card";
     var h = document.createElement("h2"); h.textContent = "Atajos de teclado";
     var sub = document.createElement("p"); sub.className = "pcs-sub";
-    sub.textContent = "También podés usar el mouse en toda la app: clic para abrir, rueda para desplazarte y doble clic en el video para pantalla completa.";
+    sub.textContent = "También puedes usar el mouse en toda la app: clic para abrir, rueda para desplazarte y doble clic en el video para pantalla completa.";
     card.appendChild(h); card.appendChild(sub);
     SHORTCUTS.forEach(function (group) {
       var gh = document.createElement("h3"); gh.textContent = group[0]; card.appendChild(gh);
@@ -162,6 +162,8 @@
     if (inSearchInput && key === "ArrowDown" && !ev.shiftKey) {
       ev.preventDefault(); ev.stopImmediatePropagation();
       try { target.blur(); } catch (_) {}
+      // LuaTV: primero la barra de filtros de la búsqueda (luatv-search.js)
+      if (window.LuaSearch && window.LuaSearch.focusBar && window.LuaSearch.focusBar()) return;
       setTimeout(function () { sendKey("ArrowDown", 40); }, 0);
       return;
     }
