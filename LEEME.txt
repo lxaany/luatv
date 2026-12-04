@@ -1,24 +1,50 @@
-LUATV PARA WINDOWS
+LUATV PARA WINDOWS Y LINUX
 
-Adaptacion nativa para Windows (basada en Xuper Port webOS v3.1.96) (sin celular ni emuladores).
+App de escritorio de TV en vivo, peliculas y series (basada en Xuper Port webOS v3.1.96),
+sin celular ni emuladores.
 Incluye:
 - Catalogo principal Xuper v3.1.96 + respaldo automatico MovieZone + canales TvPlus
 - Reproductor nativo HLS.js + MPEG-TS + Modo Fluido con FFmpeg
-- Controles de PC (mouse, teclado, F11 pantalla completa, transmision DLNA)
+- Controles de PC (mouse, teclado, mando, F11 pantalla completa, transmision DLNA)
 - Puertos propios: API 127.0.0.1:8915, Relay 127.0.0.1:8795
 
-COMO USARLO
-Ejecuta "INICIAR LUATV.bat" (o data\LuaTV.exe).
+COMO USARLO EN WINDOWS
+Descomprime el zip de Windows y ejecuta "INICIAR LUATV.bat" (o data\LuaTV.exe).
+Si Windows muestra "Windows protegio su PC", toca "Mas informacion" y "Ejecutar de todas formas".
 
-CAMBIOS DE ESTA COPIA
-- Verificacion de certificados HTTPS reactivada en todas las conexiones.
-  Si algo deja de cargar, ver la opcion XUPER_INSECURE_TLS en el .bat.
+COMO USARLO EN LINUX (64 bits)
+1. Descomprime el zip de Linux (con "unzip" o el gestor de archivos).
+2. Abre una terminal en la carpeta LuaTV y ejecuta:
+     ./iniciar-luatv.sh
+3. Para que aparezca en el menu de aplicaciones (opcional):
+     ./iniciar-luatv.sh --instalar
+   (para sacarlo: ./iniciar-luatv.sh --quitar)
+
+Si al abrir aparece un aviso sobre el sandbox (pasa en Ubuntu 23.10 o mas nuevo),
+ejecuta una sola vez dentro de la carpeta LuaTV:
+     sudo chown root:root data/chrome-sandbox
+     sudo chmod 4755 data/chrome-sandbox
+
+Notas para Linux:
+- El icono en la bandeja del sistema funciona en KDE, Cinnamon, XFCE y similares.
+  En GNOME hace falta la extension "AppIndicator".
+- "Abrir LuaTV al iniciar sesion" crea ~/.config/autostart/luatv.desktop.
+- Si un video sale en negro o con tirones, prueba otro perfil en
+  Ajustes > Pantalla y rendimiento (por ejemplo "PC Basica / Sin Grafica").
+
+DATOS DEL USUARIO
+- Windows: %APPDATA%\LuaTV
+- Linux:   ~/.config/LuaTV
+
+SEGURIDAD
+- Verificacion de certificados HTTPS activada en todas las conexiones.
+  Si algo deja de cargar, mira la opcion XUPER_INSECURE_TLS en el lanzador
+  ("INICIAR LUATV.bat" o "iniciar-luatv.sh").
 - La API local (127.0.0.1:8915) exige un token secreto por sesion: ninguna pagina web
   abierta en el navegador puede usarla ni cambiar el proxy de la app.
-- Eliminado devmode.js (enviaba datos a lg.pirate.vodka), el instalador de
-  actualizaciones para TV LG y el bloqueo de process.exit.
-- "Actualizar ahora" abre la pagina del release en el navegador. OJO: instalar una
-  version nueva del autor original reemplaza estos cambios.
-- Interfaz para PC: menu lateral fijo que ya no tapa el contenido, tooltips en los
-  botones, buscador que acepta el teclado directo, Ctrl+F o / para buscar,
-  boton "atras" del mouse para volver y F1 para ver todos los atajos.
+- Sin devmode.js (enviaba datos a lg.pirate.vodka) ni el instalador de actualizaciones
+  para TV LG.
+
+ATAJOS
+F1 muestra todos los atajos. Ctrl+F o / para buscar, boton "atras" del mouse para volver,
+P para el mini reproductor, G para la guia de TV.

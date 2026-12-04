@@ -4,6 +4,9 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
 const http = require("node:http");
+const IS_WIN = process.platform === "win32";
+// Ícono de la ventana y la bandeja: .ico en Windows, PNG en Linux.
+const APP_ICON = IS_WIN ? path.join(__dirname, "build", "icon.ico") : path.join(__dirname, "ui", "images", "brand", "luatv-icon-256.png");
 
 // Carpeta de datos del usuario: %APPDATA%LuaTV. La primera vez se copian los datos de la
 // versión anterior ("Super TV") para conservar favoritos, historial y ajustes.
@@ -28,10 +31,10 @@ const gpuProfilePath = path.join(app.getPath("userData"), "gpu-profile.json");
 function readVideoProfile() {
   try {
     const raw = JSON.parse(fs.readFileSync(gpuProfilePath, "utf8"));
-    const p = String(raw && raw.profile || "nvidia").trim();
+    const p = String(raw && raw.profile || (IS_WIN ? "nvidia" : "auto")).trim();
     if (VALID_VIDEO_PROFILES.includes(p)) return p;
   } catch (_) {}
-  return "nvidia";
+  return IS_WIN ? "nvidia" : "auto";
 }
 function writeVideoProfile(profile) {
   const safe = VALID_VIDEO_PROFILES.includes(profile) ? profile : "auto";
@@ -43,7 +46,18 @@ function writeVideoProfile(profile) {
 }
 
 const activeVideoProfile = readVideoProfile();
-if (activeVideoProfile === "nvidia") {
+if (!IS_WIN) {
+  // Linux: no hay Direct3D (ANGLE d3d11). Se deja que Chromium elija el backend.
+  if (activeVideoProfile === "low_end") {
+    app.commandLine.appendSwitch("disable-accelerated-video-decode");
+    app.commandLine.appendSwitch("disable-gpu-vsync");
+    app.commandLine.appendSwitch("use-angle", "swiftshader");
+  } else if (activeVideoProfile === "nvidia") {
+    app.commandLine.appendSwitch("disable-accelerated-video-decode");
+  } else if (activeVideoProfile === "opengl") {
+    app.commandLine.appendSwitch("use-angle", "gl");
+  }
+} else if (activeVideoProfile === "nvidia") {
   app.commandLine.appendSwitch("use-angle", "d3d11");
   app.commandLine.appendSwitch("enable-gpu-compositing");
   // v2.1.0 del proyecto original: el decodificador por hardware de NVIDIA mostraba
@@ -194,7 +208,7 @@ else {
       backgroundColor: "#000000",
       title: "LuaTV",
       autoHideMenuBar: true,
-      icon: path.join(__dirname, "build", "icon.ico"),
+      icon: APP_ICON,
       webPreferences: {
         preload: path.join(__dirname, "preload.js"),
         nodeIntegration: false,
@@ -280,7 +294,7 @@ else {
   function createTray() {
     if (tray) return;
     try {
-      const img = nativeImage.createFromPath(path.join(__dirname, "build", "icon.ico"));
+      const img = nativeImage.createFromPath(APP_ICON);
       tray = new Tray(img.isEmpty() ? nativeImage.createEmpty() : img.resize({ width: 16, height: 16 }));
       tray.setToolTip("LuaTV");
       tray.setContextMenu(Menu.buildFromTemplate([
@@ -292,9 +306,25 @@ else {
       tray.on("double-click", showMainWindow);
     } catch (err) { log("tray", err); tray = null; }
   }
+  // Linux: Electron no maneja el inicio automático; se usa ~/.config/autostart (estándar de freedesktop).
+  function autostartFile() {
+    const base = process.env.XDG_CONFIG_HOME || path.join(app.getPath("home"), ".config");
+    return path.join(base, "autostart", "luatv.desktop");
+  }
+  function setLinuxAutostart(on) {
+    const file = autostartFile();
+    if (!on) { try { fs.unlinkSync(file); } catch (_) {} return; }
+    const q = s => '"' + String(s).replace(/(["`$\\])/g, "\\\\$1") + '"';
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, [
+      "[Desktop Entry]", "Type=Application", "Name=LuaTV", "Comment=TV en vivo, películas y series",
+      "Exec=" + q(process.execPath), "Icon=" + APP_ICON, "Terminal=false", "X-GNOME-Autostart-enabled=true", ""
+    ].join("\n"), "utf8");
+  }
   function trayState() {
     let login = false;
-    try { login = !!app.getLoginItemSettings({ path: process.execPath }).openAtLogin; } catch (_) {}
+    if (IS_WIN) { try { login = !!app.getLoginItemSettings({ path: process.execPath }).openAtLogin; } catch (_) {} }
+    else login = fs.existsSync(autostartFile());
     return { closeToTray: !!windowConfig.closeToTray, openAtLogin: login };
   }
 
@@ -387,7 +417,10 @@ else {
         const p = payload || {};
         if (typeof p.closeToTray === "boolean") saveWindowConfig({ closeToTray: p.closeToTray });
         if (typeof p.openAtLogin === "boolean") {
-          try { app.setLoginItemSettings({ openAtLogin: p.openAtLogin, path: process.execPath }); } catch (err) { log("login-item", err); }
+          try {
+            if (IS_WIN) app.setLoginItemSettings({ openAtLogin: p.openAtLogin, path: process.execPath });
+            else setLinuxAutostart(p.openAtLogin);
+          } catch (err) { log("login-item", err); }
         }
         return trayState();
       });

@@ -2,10 +2,10 @@
   <img src="data/resources/app/ui/images/brand/luatv-logo-512.png" alt="Logo de LuaTV" width="180">
 </p>
 
-<h1 align="center">LuaTV para Windows</h1>
+<h1 align="center">LuaTV para Windows y Linux</h1>
 
 <p align="center">
-  App de streaming de escritorio para <b>Windows</b>: TV en vivo, películas y series,<br>
+  App de streaming de escritorio para <b>Windows</b> y <b>Linux</b>: TV en vivo, películas y series,<br>
   con una interfaz pensada para PC (mouse, teclado y mando).
 </p>
 
@@ -14,9 +14,40 @@
 > Esta versión le cambia la interfaz, agrega funciones nuevas y endurece la seguridad
 > (verificación de certificados HTTPS y API local protegida con token).
 
+## Descarga
+En [Releases](https://github.com/lxaany/luatv/releases) hay dos zips:
+
+| Sistema | Archivo |
+|---|---|
+| Windows 10/11 (64 bits) | `LuaTV-<versión>-windows-x64.zip` |
+| Linux (64 bits) | `LuaTV-<versión>-linux-x64.zip` |
+
 ## Cómo usarla
-Ejecuta **`INICIAR LUATV.bat`** (o `data\LuaTV.exe`). Para armarla desde el código, mira
-[Armar la app desde el código](#armar-la-app-desde-el-código).
+
+### Windows
+Descomprime el zip y ejecuta **`INICIAR LUATV.bat`** (o `data\LuaTV.exe`). Si aparece
+"Windows protegió su PC", toca **Más información → Ejecutar de todas formas**.
+
+### Linux
+```sh
+unzip LuaTV-<versión>-linux-x64.zip
+cd LuaTV
+./iniciar-luatv.sh              # abre LuaTV
+./iniciar-luatv.sh --instalar   # (opcional) la agrega al menú de aplicaciones
+```
+
+En Ubuntu 23.10 o más nuevo el sistema no deja usar el sandbox de Chromium sin permisos. Si el
+lanzador lo avisa, ejecuta una sola vez dentro de la carpeta `LuaTV`:
+
+```sh
+sudo chown root:root data/chrome-sandbox
+sudo chmod 4755 data/chrome-sandbox
+```
+
+El ícono de la bandeja funciona en KDE, Cinnamon, XFCE y similares; en GNOME hace falta la
+extensión AppIndicator.
+
+Para armarla desde el código, mira [Armar la app desde el código](#armar-la-app-desde-el-código).
 
 ## Funciones
 - **Interfaz estilo streaming** en blanco y negro: barra superior, banner destacado, filas de pósters
@@ -33,22 +64,25 @@ Ejecuta **`INICIAR LUATV.bat`** (o `data\LuaTV.exe`). Para armarla desde el cód
 - **Accesibilidad**: tamaño de texto, alto contraste, foco más visible, anuncios para lectores de
   pantalla y menos movimiento.
 - **Atajos configurables** y soporte de mando de Xbox o PlayStation. `F1` muestra todos los atajos.
-- Ícono en la bandeja del sistema, iniciar con Windows y transmisión a televisores por DLNA.
+- Ícono en la bandeja del sistema, abrir al iniciar sesión y transmisión a televisores por DLNA.
 
 ## Armar la app desde el código
 El repositorio guarda solo el código de la app (`data/resources/app`). Los binarios de Electron y
 FFmpeg no se suben porque superan el límite de tamaño de GitHub.
 
-1. Descarga Electron **45.3.2** para Windows x64 (`electron-v45.3.2-win32-x64.zip`) desde los
-   releases de `electron/electron` y descomprímelo dentro de `data/` (sin pisar `data/resources/app`).
-   Borra `data/resources/default_app.asar` si existe.
-2. Renombra `data/electron.exe` a `data/LuaTV.exe`.
-3. Instala las dependencias (requiere Node.js; también baja `ffmpeg.exe`):
+1. Descarga Electron **45.3.2** desde los releases de `electron/electron`:
+   `electron-v45.3.2-win32-x64.zip` para Windows o `electron-v45.3.2-linux-x64.zip` para Linux.
+   Descomprímelo dentro de `data/` (sin pisar `data/resources/app`) y borra
+   `data/resources/default_app.asar`.
+2. Renombra el ejecutable: `data/electron.exe` → `data/LuaTV.exe` en Windows, o
+   `data/electron` → `data/LuaTV` en Linux.
+3. Instala las dependencias en el mismo sistema donde la vas a usar (requiere Node.js; también
+   baja FFmpeg para ese sistema):
    ```
    cd data/resources/app
    npm install
    ```
-4. Ejecuta `INICIAR LUATV.bat`.
+4. Ejecuta `INICIAR LUATV.bat` en Windows o `./iniciar-luatv.sh` en Linux.
 
 ## Créditos
 - Proyecto original: [Jeremy200045/XuperTV-webOS-Desktop](https://github.com/Jeremy200045/XuperTV-webOS-Desktop).

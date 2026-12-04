@@ -1905,7 +1905,7 @@
       box.className = "gpu-prof-box";
       box.innerHTML =
         '<div class="gpu-prof-title">Gráfica y Rendimiento de Video (PC)</div>' +
-        '<div class="gpu-prof-sub">Elegí el perfil que mejor se adapte a tu PC (NVIDIA, AMD, Intel o sin tarjeta gráfica). Si algún video sale en negro o con tirones, cambiá de perfil y reiniciá la app.</div>' +
+        '<div class="gpu-prof-sub">Elige el perfil que mejor se adapte a tu PC (NVIDIA, AMD, Intel o sin tarjeta gráfica). Si algún video sale en negro o con tirones, cambia de perfil y reinicia la app.</div>' +
         '<div class="gpu-prof-grid"></div>' +
         '<div class="gpu-prof-footer">' +
           '<div class="gpu-prof-status">Cargando perfil actual...</div>' +

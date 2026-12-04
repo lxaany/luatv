@@ -368,7 +368,8 @@
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><rect x="13" y="9" width="6" height="5" rx="1"/></svg>',
     function () {
       var info = window.xuperDesktopInfo || {};
-      var panel = K.basePanel("Escritorio", "Cómo se comporta LuaTV en Windows.");
+      var isWin = !info.platform || info.platform === "windows";
+      var panel = K.basePanel("Escritorio", "Cómo se comporta LuaTV en tu computadora.");
       var c1 = K.card("Ventana");
       var opts = { closeToTray: false, openAtLogin: false };
       var st = K.status();
@@ -379,9 +380,9 @@
         info.setDesktopOptions(p).then(function (r) { opts = r || opts; rows.forEach(function (x) { x._paint(); }); st.set("Guardado.", "ok"); }, function () { st.set("No se pudo guardar.", "error"); });
       }
       var rows = [
-        K.toggle("Al cerrar, seguir en la bandeja", "La X oculta la ventana; LuaTV queda en el área de notificación (al lado del reloj). Para salir: clic derecho en el ícono → Salir",
+        K.toggle("Al cerrar, seguir en la bandeja", isWin ? "La X oculta la ventana; LuaTV queda en el área de notificación (al lado del reloj). Para salir: clic derecho en el ícono → Salir" : "La X oculta la ventana; LuaTV queda en la bandeja del sistema. En GNOME hace falta la extensión AppIndicator para ver el ícono",
           function () { return opts.closeToTray; }, function (v) { setOpt("closeToTray", v); }),
-        K.toggle("Abrir LuaTV al iniciar Windows", "",
+        K.toggle(isWin ? "Abrir LuaTV al iniciar Windows" : "Abrir LuaTV al iniciar sesión", "",
           function () { return opts.openAtLogin; }, function (v) { setOpt("openAtLogin", v); })
       ];
       rows.forEach(function (r) { c1.appendChild(r); });

@@ -23,7 +23,7 @@
     var root = make("section", "pc-window-settings");
     root.setAttribute("aria-label", "Tamaño de ventana de LuaTV");
     root.appendChild(make("div", "pc-window-title", "Resolución de ventana (PC)"));
-    root.appendChild(make("div", "pc-window-help", "Elegí el tamaño de la ventana. Esto no cambia la resolución de Windows ni la del monitor."));
+    root.appendChild(make("div", "pc-window-help", "Elige el tamaño de la ventana. Esto no cambia la resolución del sistema ni la del monitor."));
 
     var presetRow = make("div", "pc-window-presets");
     var status = make("div", "pc-window-status", "Consultando el tamaño disponible del monitor…");

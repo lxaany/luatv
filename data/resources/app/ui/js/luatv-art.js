@@ -554,7 +554,7 @@
     logo.alt = "";
     var txt = el("div");
     txt.appendChild(el("div", "lua-about-name", "LuaTV"));
-    txt.appendChild(el("div", "lua-sub", "TV en vivo, películas y series para Windows."));
+    txt.appendChild(el("div", "lua-sub", "TV en vivo, películas y series para Windows y Linux."));
     head.appendChild(logo); head.appendChild(txt);
     panel.appendChild(head);
 
