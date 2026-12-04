@@ -50,7 +50,9 @@
     if (Math.abs(video.volume - state.v) > 0.001) { try { video.volume = state.v; } catch (_) {} }
     if (video.muted !== state.m) video.muted = state.m;
   }
-  function applyAll() { Array.prototype.forEach.call(document.querySelectorAll("video"), apply); }
+  function applyAll() {
+    Array.prototype.forEach.call(document.querySelectorAll("video"), apply);
+  }
   function changed(silent) {
     save(); applyAll();
     listeners.forEach(function (fn) { try { fn(state); } catch (_) {} });
@@ -59,10 +61,31 @@
   function iconFor() { return state.m || state.v === 0 ? ICON.volMute : state.v < 0.5 ? ICON.volLow : ICON.volHigh; }
   function percent() { return Math.round(state.v * 100); }
 
-  // app.js (y hls.js al recrear el video) pueden cambiar el volumen: se vuelve al elegido
-  ["volumechange", "loadstart", "loadedmetadata", "playing"].forEach(function (type) {
-    document.addEventListener(type, function (ev) { apply(ev.target); }, true);
-  });
+  // app.js (y hls.js al recrear el video) pueden cambiar el volumen: se vuelve al elegido.
+  // Excepción: el botón de sonido de la ventana PiP nativa cambia `muted` del video que está
+  // en PiP; ese cambio se adopta como volumen global (si no, se revertía al instante).
+  // app.js solo toca el sonido al cargar un canal, por eso se ignora justo después de `loadstart`.
+  var lastLoad = 0;
+  function fromPip(video) {
+    return video === document.pictureInPictureElement && video.muted !== state.m &&
+      Date.now() - lastLoad > 1500 && video.readyState >= 2;
+  }
+  function hookDoc(doc) {
+    ["volumechange", "loadstart", "loadedmetadata", "playing"].forEach(function (type) {
+      doc.addEventListener(type, function (ev) {
+        var v = ev.target;
+        if (type === "loadstart") lastLoad = Date.now();
+        if (type === "volumechange" && v && v.tagName === "VIDEO" && fromPip(v)) {
+          state.m = v.muted;
+          if (!state.m && state.v === 0) state.v = 0.5;
+          changed(true);
+          return;
+        }
+        apply(v);
+      }, true);
+    });
+  }
+  hookDoc(document);
 
   var toast = null, toastTimer = 0;
   function playerActive() {
@@ -99,6 +122,221 @@
     control: control
   };
   window.LuaVolume = LuaVolume;
+
+  /* ---------------------------------------------------------------------
+     Imagen en imagen (window.LuaPip)
+     La ventana PiP nativa de Chromium solo trae un botón de silencio. Se abre una
+     ventana flotante propia (siempre encima, ver main.js) que muestra la imagen
+     del video con captureStream(), con barra de volumen, reproducir/pausa y, en la
+     TV en vivo, canal anterior/siguiente. El sonido sale del video original, así
+     que el volumen global sigue valiendo.
+     Si no se puede abrir, se usa el PiP nativo.
+     --------------------------------------------------------------------- */
+  var pip = null; // { win, video, mirror, opts }
+  var PIP_CSS =
+    "html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px 'Segoe UI',system-ui,sans-serif;color:#fff;user-select:none}" +
+    ".lp-stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000}" +
+    ".lp-stage video{width:100%!important;height:100%!important;object-fit:contain;position:static!important;transform:none!important;inset:auto!important;opacity:1!important;visibility:visible!important;display:block!important}" +
+    ".lp-bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:28px 10px 8px;" +
+    "background:linear-gradient(transparent,rgba(0,0,0,.85));transition:opacity .2s}" +
+    // sin barra de título: la franja de arriba sirve para arrastrar la ventana
+    ".lp-top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:4px;padding:6px 6px 24px 10px;-webkit-app-region:drag;" +
+    "background:linear-gradient(rgba(0,0,0,.75),transparent);transition:opacity .2s}" +
+    ".lp-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}" +
+    "body.lp-idle .lp-bar,body.lp-idle .lp-top{opacity:0}body.lp-idle{cursor:none}" +
+    "button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;" +
+    "border-radius:50%;cursor:pointer;color:#fff;flex:none;-webkit-app-region:no-drag}button:hover,button:focus-visible{background:rgba(255,255,255,.18)}" +
+    "button svg{width:20px;height:20px}.lp-sp{flex:1}" +
+    ".lua-vol{display:flex;align-items:center;gap:4px}" +
+    ".lua-vol-range{-webkit-appearance:none;appearance:none;width:96px;height:4px;border-radius:2px;margin:0 4px;cursor:pointer;outline:none;" +
+    "background:linear-gradient(90deg,#fff var(--lua-vol,100%),rgba(255,255,255,.3) var(--lua-vol,100%))}" +
+    ".lua-vol-range::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;border:0}" +
+    ".lp-msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);padding:8px 14px;border-radius:8px;" +
+    "display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .2s;pointer-events:none}.lp-msg.is-on{opacity:1}.lp-msg svg{width:22px;height:22px}";
+  var PICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l-4 3 4 3M6 12h9"/></svg>',
+    rew: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7l-5 5 5 5M18 7l-5 5 5 5"/></svg>',
+    fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7l5 5-5 5M6 7l5 5-5 5"/></svg>'
+  };
+  function pipDoc() { return pip && pip.win && pip.win.document; }
+  function pipButton(icon, label, fn) {
+    var d = pipDoc(), b = d.createElement("button");
+    b.type = "button"; b.innerHTML = icon; b.title = label; b.setAttribute("aria-label", label);
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); fn(b); });
+    return b;
+  }
+  function pipMsg(icon, text) {
+    var d = pipDoc(); if (!d) return;
+    var m = d.querySelector(".lp-msg");
+    m.innerHTML = icon + "<span></span>"; m.lastChild.textContent = text;
+    m.classList.add("is-on");
+    clearTimeout(pip.msgTimer);
+    pip.msgTimer = setTimeout(function () { m.classList.remove("is-on"); }, 1000);
+  }
+  function buildPipUi() {
+    var d = pipDoc(), o = pip.opts, v = pip.video;
+    var st = d.createElement("style"); st.textContent = PIP_CSS; d.head.appendChild(st);
+    d.title = "LuaTV";
+    var stage = d.createElement("div"); stage.className = "lp-stage";
+    // Espejo: el <video> real sigue en la ventana principal (moverlo a otra ventana reinicia
+    // su MediaSource y el canal se corta); acá se muestra su imagen, sin sonido propio.
+    var mirror = d.createElement("video");
+    mirror.muted = true; mirror.autoplay = true; mirror.playsInline = true;
+    mirror.setAttribute("data-lua-own-volume", "");
+    function capture() {
+      try { mirror.srcObject = v.captureStream(); var pr = mirror.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (_) {}
+    }
+    capture();
+    pip.mirror = mirror;
+    stage.appendChild(mirror);
+    d.body.appendChild(stage);
+
+    var top = d.createElement("div"); top.className = "lp-top";
+    var title = d.createElement("div"); title.className = "lp-title";
+    top.appendChild(title);
+    top.appendChild(pipButton(PICON.back, "Volver a la ventana de LuaTV", function () { closePip(); try { window.focus(); } catch (_) {} }));
+    top.appendChild(pipButton(ICON.close, "Cerrar (Esc)", function () { closePip(); }));
+    d.body.appendChild(top);
+
+    var bar = d.createElement("div"); bar.className = "lp-bar";
+    var playBtn = pipButton(PICON.pause, "Reproducir o pausar (espacio)", function () { togglePlay(); });
+    function paintPlay() { playBtn.innerHTML = v.paused ? PICON.play : PICON.pause; }
+    // al cambiar de canal o de posición el video recarga su fuente: se vuelve a capturar
+    v.addEventListener("play", paintPlay); v.addEventListener("pause", paintPlay); v.addEventListener("loadeddata", capture);
+    pip.unhook = function () {
+      v.removeEventListener("play", paintPlay); v.removeEventListener("pause", paintPlay); v.removeEventListener("loadeddata", capture);
+    };
+    paintPlay();
+    if (o.live) bar.appendChild(pipButton(ICON.prev, "Canal anterior", function () { o.channel(-1); }));
+    if (!o.live && o.seek) bar.appendChild(pipButton(PICON.rew, "Atrás 10 s (←)", function () { o.seek(-10); }));
+    bar.appendChild(playBtn);
+    if (!o.live && o.seek) bar.appendChild(pipButton(PICON.fwd, "Adelante 10 s (→)", function () { o.seek(10); }));
+    if (o.live) bar.appendChild(pipButton(ICON.next, "Canal siguiente", function () { o.channel(1); }));
+    var sp = d.createElement("div"); sp.className = "lp-sp"; bar.appendChild(sp);
+    bar.appendChild(control("lua-vol-pip"));
+    d.body.appendChild(bar);
+    var msg = d.createElement("div"); msg.className = "lp-msg"; d.body.appendChild(msg);
+
+    function paintTitle() { var t = o.title ? o.title() : ""; if (title.textContent !== t) title.textContent = t || "LuaTV"; }
+    paintTitle();
+    pip.titleTimer = setInterval(paintTitle, 1000);
+
+    function togglePlay() { if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }
+    var idle = 0;
+    function wake() {
+      d.body.classList.remove("lp-idle");
+      clearTimeout(idle);
+      idle = setTimeout(function () { d.body.classList.add("lp-idle"); }, 2500);
+    }
+    ["mousemove", "mousedown", "wheel"].forEach(function (n) { d.addEventListener(n, wake, { passive: true }); });
+    d.addEventListener("mouseleave", function () { clearTimeout(idle); d.body.classList.add("lp-idle"); });
+    stage.addEventListener("click", togglePlay);
+    stage.addEventListener("dblclick", function () { closePip(); });
+    d.addEventListener("wheel", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest(".lua-vol")) return; // la barra ya lo maneja
+      LuaVolume.step(ev.deltaY < 0 ? 0.05 : -0.05); pipMsg(iconFor(), state.m || state.v === 0 ? "Sin sonido" : percent() + " %");
+    }, { passive: true });
+    d.addEventListener("keydown", function (ev) {
+      var k = ev.key, done = true;
+      if (k === " " || k === "k" || k === "K") togglePlay();
+      else if (k === "ArrowUp" || k === "+") LuaVolume.step(0.05);
+      else if (k === "ArrowDown" || k === "-") LuaVolume.step(-0.05);
+      else if (k === "m" || k === "M") LuaVolume.toggleMute({ silent: true });
+      else if (k === "ArrowLeft" || k === "ArrowRight") {
+        var dir = k === "ArrowLeft" ? -1 : 1;
+        if (o.live) o.channel(dir); else if (o.seek) o.seek(10 * dir);
+      } else if (k === "PageUp" && o.live) o.channel(-1);
+      else if (k === "PageDown" && o.live) o.channel(1);
+      else if (k === "Escape" || k === "p" || k === "P") closePip();
+      else done = false;
+      if (done) { ev.preventDefault(); wake(); }
+      if (/^(ArrowUp|ArrowDown|\+|-|m|M)$/.test(k)) pipMsg(iconFor(), state.m || state.v === 0 ? "Sin sonido" : percent() + " %");
+    });
+    wake();
+  }
+  function pipKeepAwake(on) {
+    var d = window.xuperDesktopInfo;
+    if (d && d.setPipActive) d.setPipActive(on).catch(function () {});
+  }
+  /** Suelta la ventana flotante (el video nunca dejó la ventana principal). */
+  function putBackPip() {
+    if (!pip) return;
+    var p = pip; pip = null;
+    clearInterval(p.titleTimer); clearTimeout(p.msgTimer);
+    if (p.unhook) p.unhook();
+    if (p.mirror) { try { p.mirror.srcObject = null; } catch (_) {} }
+    pipKeepAwake(false);
+    if (p.opts.stayPaused && p.opts.stayPaused()) { try { p.video.pause(); } catch (_) {} }
+    if (p.opts.onLeave) { try { p.opts.onLeave(); } catch (_) {} }
+  }
+  function closePip() {
+    if (pip) {
+      var w = pip.win;
+      putBackPip();
+      try { w.close(); } catch (_) {}
+      return;
+    }
+    if (document.pictureInPictureElement) document.exitPictureInPicture().catch(function () {});
+  }
+  /**
+   * opts: { live, title(), channel(d), seek(s), onEnter(), onLeave(), stayPaused(), fail(msg) }
+   */
+  function openPip(video, opts) {
+    opts = opts || {};
+    var fail = opts.fail || function () {};
+    if (!video || video.readyState < 1) { fail("Espera a que cargue el video"); return; }
+    var open = pipWindowOpener();
+    if (!open) {
+      if (!document.pictureInPictureEnabled) { fail("La imagen en imagen no está disponible"); return; }
+      video.requestPictureInPicture().catch(function () { fail("No se pudo abrir la imagen en imagen"); });
+      return;
+    }
+    var w = video.videoWidth || 16, h = video.videoHeight || 9;
+    var width = 480, height = Math.round(width * h / w);
+    if (!(height > 150 && height < 600)) height = 270;
+    open(width, height).then(function (win) {
+      if (pip) closePip();
+      pip = { win: win, video: video, opts: opts };
+      buildPipUi();
+      pipKeepAwake(true);
+      win.addEventListener("pagehide", function () { if (pip && pip.win === win) putBackPip(); });
+      if (opts.onEnter) { try { opts.onEnter(); } catch (_) {} }
+    }).catch(function () {
+      // sin la ventana propia, al menos la nativa
+      video.requestPictureInPicture().catch(function () { fail("No se pudo abrir la imagen en imagen"); });
+    });
+  }
+  /**
+   * Cómo abrir la ventana flotante. En LuaTV (Electron) es una ventana normal "luatv-pip"
+   * que main.js deja siempre encima; en un navegador, Document Picture-in-Picture.
+   */
+  function pipWindowOpener() {
+    if (window.xuperDesktopInfo) {
+      return function (width, height) {
+        var sw = screen.availWidth || 1920, sh = screen.availHeight || 1080;
+        var left = (screen.availLeft || 0) + sw - width - 24, top = (screen.availTop || 0) + sh - height - 64;
+        var win = window.open("about:blank", "luatv-pip", "width=" + width + ",height=" + height + ",left=" + left + ",top=" + top);
+        if (!win) return Promise.reject(new Error("bloqueada"));
+        try { win.focus(); } catch (_) {}
+        return Promise.resolve(win);
+      };
+    }
+    if (window.documentPictureInPicture) {
+      return function (width, height) { return window.documentPictureInPicture.requestWindow({ width: width, height: height }); };
+    }
+    return null;
+  }
+  window.LuaPip = {
+    open: openPip,
+    close: closePip,
+    /** El video que está en la ventana PiP (propia o nativa), o null. */
+    video: function () { return pip ? pip.video : document.pictureInPictureElement || null; },
+    /** El video que está en la ventana PiP propia (no la nativa), o null. */
+    held: function () { return pip ? pip.video : null; },
+    active: function () { return !!(pip || document.pictureInPictureElement); }
+  };
 
   /** Control de volumen: botón silenciar (enfocable) + barra (mouse y rueda). */
   function control(extraCls) {
@@ -160,11 +398,27 @@
     }
   }
   function livePip() {
+    if (window.LuaPip.active()) { closePip(); return; }
     var v = liveVideo();
-    if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(function () {}); return; }
-    if (!v || !document.pictureInPictureEnabled || v.readyState < 1) { feedbackMsg(ICON.pip, "Espera a que cargue el canal"); return; }
-    v.requestPictureInPicture().catch(function () { feedbackMsg(ICON.pip, "No se pudo abrir la imagen en imagen"); });
+    if (!v || v.readyState < 1) { feedbackMsg(ICON.pip, "Espera a que cargue el canal"); return; }
+    openPip(v, {
+      live: true,
+      title: function () { var n = document.querySelector(".live-main .live-channel") || document.querySelector(".live-channel"); return n ? n.textContent.trim() : "TV en vivo"; },
+      channel: function (d) { stepChannel(d); },
+      // si al volver ya no estás en la TV en vivo, el canal se pausa (como hace app.js al salir)
+      stayPaused: function () { return !liveVisible(); },
+      fail: function (msg) { feedbackMsg(ICON.pip, msg); }
+    });
   }
+  function liveVisible() {
+    var home = document.getElementById("screen-home"), page = document.querySelector("#home-pages > .home-page.is-current");
+    return !!(home && home.classList.contains("is-active") && page && page.querySelector(".live-list"));
+  }
+  // Si empieza otro video (película, tráiler, detalle) mientras la TV en vivo está en PiP, se cierra.
+  document.addEventListener("play", function (ev) {
+    var t = ev.target;
+    if (pip && pip.opts.live && t && t.tagName === "VIDEO" && t !== pip.video) closePip();
+  }, true);
   function feedbackMsg(icon, text) {
     if (!toast) { feedback(); }
     toast.innerHTML = icon + "<span></span>";

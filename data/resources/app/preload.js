@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld("xuperDesktopInfo", Object.freeze({
   getVideoProfile: () => ipcRenderer.invoke("xuper:video-profile:get"),
   setVideoProfile: payload => ipcRenderer.invoke("xuper:video-profile:set", payload),
   relaunchApp: () => ipcRenderer.invoke("xuper:app:relaunch"),
+  setPipActive: on => ipcRenderer.invoke("luatv:pip:active", !!on),
   getImageCacheStats: () => ipcRenderer.invoke("luatv:image-cache:stats"),
   clearImageCache: () => ipcRenderer.invoke("luatv:image-cache:clear"),
   getDesktopOptions: () => ipcRenderer.invoke("luatv:desktop:get"),

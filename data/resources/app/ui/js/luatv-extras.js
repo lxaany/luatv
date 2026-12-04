@@ -100,6 +100,9 @@
 
   // app.js pregunta esto al salir de la pestaña de TV en vivo (si devuelve true, no corta el video)
   window.__luaMiniKeep = function () {
+    // la TV en vivo está en la ventana PiP propia: se deja sonando allá
+    var held = window.LuaPip && window.LuaPip.held();
+    if (held && held.classList.contains("live-preview-video")) return true;
     var v = previewVideo(), m = liveMain();
     if (!miniEnabled() || !v || !m || v.paused || !m.classList.contains("is-preview-playing")) return false;
     setTimeout(openMini, 0);

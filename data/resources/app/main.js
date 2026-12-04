@@ -301,9 +301,32 @@ else {
         mainWindow.setFullScreen(!mainWindow.isFullScreen());
       }
     });
-    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    mainWindow.webContents.setWindowOpenHandler(({ url, frameName, referrer }) => {
+      // Ventana flotante de imagen en imagen (ui/js/luatv-media.js): about:blank llamada
+      // "luatv-pip", pedida desde la página de LuaTV. La página mueve el <video> allá.
+      // (Electron no soporta Document Picture-in-Picture: crea la ventana y la destruye.)
+      const ref = referrer && referrer.url ? referrer.url : "";
+      if (url === "about:blank" && frameName === "luatv-pip" && (!ref || ref.startsWith("file:"))) {
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: {
+            title: "LuaTV", icon: APP_ICON, backgroundColor: "#000000",
+            alwaysOnTop: true, autoHideMenuBar: true, fullscreenable: false, frame: false, maximizable: false, thickFrame: true,
+            minWidth: 240, minHeight: 135, useContentSize: true, show: true,
+            webPreferences: { backgroundThrottling: false }
+          }
+        };
+      }
       if (/^https?:/i.test(url)) shell.openExternal(url).catch(err => log("openExternal", err));
       return { action: "deny" };
+    });
+    mainWindow.webContents.on("did-create-window", (child, { frameName }) => {
+      if (frameName !== "luatv-pip") return;
+      try { child.setAlwaysOnTop(true, "floating"); child.setMenu(null); } catch (_) {}
+      child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      child.webContents.on("will-navigate", event => event.preventDefault());
+      // sin la ventana principal el espejo no tiene de dónde tomar la imagen
+      mainWindow.once("closed", () => { if (!child.isDestroyed()) child.close(); });
     });
     mainWindow.webContents.on("will-navigate", (event, url) => {
       if (!url.startsWith("file://")) event.preventDefault();
@@ -465,6 +488,13 @@ else {
         if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
         mainWindow.maximize();
         saveWindowConfig({ maximized: true });
+        return { ok: true };
+      });
+      // Mientras la ventana flotante (PiP) está abierta, la ventana principal no se "duerme" al
+      // minimizarla: si no, Chromium deja de dibujar su video y el espejo del PiP se congela.
+      ipcMain.handle("luatv:pip:active", (event, on) => {
+        if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");
+        mainWindow.webContents.setBackgroundThrottling(!on);
         return { ok: true };
       });
       ipcMain.handle("luatv:image-cache:stats", event => {

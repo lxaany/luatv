@@ -572,15 +572,30 @@
   function pipSupported() {
     return !!(document.pictureInPictureEnabled && video && !video.disablePictureInPicture);
   }
+  function exitPip() {
+    if (window.LuaPip) window.LuaPip.close();
+    else if (document.pictureInPictureElement) document.exitPictureInPicture().catch(function () {});
+  }
   function togglePip() {
     if (!video) return;
-    if (document.pictureInPictureElement) {
-      document.exitPictureInPicture().catch(function () {});
-      return;
-    }
+    if (window.LuaPip ? window.LuaPip.active() : document.pictureInPictureElement) { exitPip(); return; }
     if (!pipSupported()) { osd(SVG.pip, "PiP no disponible"); return; }
     if (video.readyState < 1) { osd(SVG.pip, "Espera a que cargue el video"); return; }
-    video.requestPictureInPicture().catch(function () { osd(SVG.pip, "No se pudo abrir PiP"); });
+    if (!window.LuaPip) { video.requestPictureInPicture().catch(function () { osd(SVG.pip, "No se pudo abrir PiP"); }); return; }
+    // ventana PiP propia (barra de volumen, adelantar/atrasar); si no se puede, la nativa
+    var pp = window.__pcPlayer;
+    window.LuaPip.open(video, {
+      title: function () { var t = document.getElementById("vod-infobar-title"); return t ? t.textContent.trim() : ""; },
+      // seekTo no depende de que la barra del reproductor esté visible (seekBy sí)
+      seek: pp && pp.isVod && pp.isVod() ? function (s) {
+        var c = pp.current ? pp.current() : 0;
+        if (!(pp.seekTo && c > 0 && pp.seekTo(Math.max(0, c + s)))) { if (pp.show) pp.show(); pp.seekBy(s); }
+      } : null,
+      stayPaused: function () { return !playerActive(); },
+      onEnter: function () { if (player) player.classList.add("pc-in-pip"); },
+      onLeave: function () { if (player) player.classList.remove("pc-in-pip"); wake(); },
+      fail: function (msg) { osd(SVG.pip, msg); }
+    });
   }
   window.pcTogglePip = togglePip;
 
@@ -598,7 +613,7 @@
     back.innerHTML = SVG.back;
     back.addEventListener("click", function (ev) {
       ev.stopPropagation();
-      if (document.pictureInPictureElement) document.exitPictureInPicture().catch(function () {});
+      exitPip();
       // app.js escucha el teclado en document: usar el mismo camino que la tecla Escape
       goBack();
     });
@@ -624,7 +639,7 @@
     var ret = document.createElement("button");
     ret.type = "button";
     ret.textContent = "Volver a esta ventana";
-    ret.addEventListener("click", function (ev) { ev.stopPropagation(); if (document.pictureInPictureElement) document.exitPictureInPicture().catch(function () {}); });
+    ret.addEventListener("click", function (ev) { ev.stopPropagation(); exitPip(); });
     note.appendChild(ret);
     var stage = document.getElementById("player-stage");
     (stage || player).appendChild(note);
@@ -654,7 +669,7 @@
       player.classList.toggle("pc-vod-mode", vod);
     }
     if (!act && wasPlayer) {
-      if (document.pictureInPictureElement) document.exitPictureInPicture().catch(function () {});
+      exitPip();
       if (player) player.classList.remove("pc-idle", "pc-in-pip");
     }
     wasPlayer = act;
