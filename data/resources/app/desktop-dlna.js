@@ -355,6 +355,8 @@ class DesktopDlna {
       ffmpeg = spawn(this.ffmpegPath, [
         "-hide_banner", "-loglevel", "warning", "-nostdin",
         "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4",
+        // El relay y la API local exigen el token de sesión de LuaTV.
+        ...(process.env.XUPER_API_TOKEN ? ["-headers", "X-Xuper-Token: " + process.env.XUPER_API_TOKEN + "\r\n"] : []),
         "-i", stream.sourceUrl,
         "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn",
         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ac", "2",

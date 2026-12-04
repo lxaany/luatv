@@ -141,8 +141,33 @@ else {
   // en el navegador no lo conoce, así que no puede usar la API.
   const API_TOKEN = crypto.randomBytes(32).toString("hex");
   process.env.XUPER_API_TOKEN = API_TOKEN;
+  // Solo la página de LuaTV recibe el token: no los iframes (tráileres de YouTube) ni otras páginas.
+  function fromLuaTVPage(details) {
+    try { if (details.frame && details.frame.parent) return false; } catch (_) { return false; }
+    if (details.referrer && !/^file:/i.test(details.referrer)) return false;
+    if (typeof details.webContentsId === "number") {
+      if (!mainWindow || mainWindow.isDestroyed() || details.webContentsId !== mainWindow.webContents.id) return false;
+    }
+    return true;
+  }
+  // Permisos: LuaTV solo necesita pantalla completa y copiar al portapapeles. Electron concede
+  // todo por defecto (cámara, micrófono, ubicación, notificaciones...), así que se rechaza el resto.
+  const ALLOWED_PERMISSIONS = new Set(["fullscreen", "clipboard-sanitized-write"]);
+  function installPermissionPolicy() {
+    const ses = session.defaultSession;
+    ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
+      const ok = ALLOWED_PERMISSIONS.has(permission) && /^file:/i.test(String(details && details.requestingUrl || "")) && !(details && details.isMainFrame === false);
+      if (!ok) log("permiso rechazado: " + permission);
+      callback(ok);
+    });
+    ses.setPermissionCheckHandler((_wc, permission, origin, details) => {
+      const from = String(origin || (details && details.requestingUrl) || "");
+      return ALLOWED_PERMISSIONS.has(permission) && /^file:/i.test(from);
+    });
+  }
   function installApiTokenHeader() {
     const port = process.env.XUPER_SERVICE_PORT;
+    const relayPort = process.env.XUPER_RELAY_PORT;
     const filter = { urls: ["http://127.0.0.1/*", "http://localhost/*", "https://www.youtube-nocookie.com/*", "https://www.youtube.com/*"] };
     session.defaultSession.webRequest.onBeforeSendHeaders(filter, (details, callback) => {
       if (/^https:\/\/www\.youtube(-nocookie)?\.com\//.test(details.url)) {
@@ -151,8 +176,8 @@ else {
         return callback({ requestHeaders: h });
       }
       let samePort = false;
-      try { samePort = new URL(details.url).port === String(port); } catch (_) {}
-      if (!samePort) return callback({ requestHeaders: details.requestHeaders });
+      try { const p = new URL(details.url).port; samePort = p === String(port) || p === String(relayPort); } catch (_) {}
+      if (!samePort || !fromLuaTVPage(details)) return callback({ requestHeaders: details.requestHeaders });
       const headers = Object.assign({}, details.requestHeaders, { "X-Xuper-Token": API_TOKEN });
       callback({ requestHeaders: headers });
     });
@@ -483,6 +508,7 @@ else {
       });
 
       await chooseServicePorts();
+      installPermissionPolicy();
       installApiTokenHeader();
       try { imageCache.install(userDataDir); } catch (err) { log("image-cache", err); }
       desktopService = require("./service/index.js");
