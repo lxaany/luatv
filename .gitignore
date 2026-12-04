@@ -19,3 +19,6 @@ Thumbs.db
 desktop.ini
 .claude/settings.local.json
 .env
+
+# Zips de releases (se suben a GitHub Releases, no al repositorio)
+/dist/
