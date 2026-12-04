@@ -21,6 +21,8 @@
     { id: "fwd", label: "Adelantar 10 segundos", def: "l", scope: "player", native: true },
     { id: "fullscreen", label: "Pantalla completa", def: "f", scope: "player", native: true },
     { id: "mute", label: "Silenciar", def: "m", scope: "player", native: true },
+    { id: "volup", label: "Subir volumen", def: "+", scope: "global", native: false, shift: true },
+    { id: "voldown", label: "Bajar volumen", def: "-", scope: "global", native: false, shift: true },
     { id: "slower", label: "Velocidad más lenta", def: "[", scope: "player", native: true },
     { id: "faster", label: "Velocidad más rápida", def: "]", scope: "player", native: true },
     { id: "pip", label: "Imagen en imagen (PiP)", def: "p", scope: "player", native: true },
@@ -54,6 +56,8 @@
     var w = window.LuaWatch;
     if (a.id === "next" && w && w.playNext) return w.playNext();
     if (a.id === "skip" && w && w.skipIntro) return w.skipIntro();
+    if (a.id === "volup" && window.LuaVolume) return window.LuaVolume.step(0.05);
+    if (a.id === "voldown" && window.LuaVolume) return window.LuaVolume.step(-0.05);
     return false;
   }
 
@@ -80,7 +84,7 @@
     // 2) Acciones propias con su tecla de siempre
     for (var j = 0; j < ACTIONS.length; j++) {
       var b = ACTIONS[j];
-      if (!b.native && norm(keyOf(b)) === k && inScope(b) && !ev.shiftKey) {
+      if (!b.native && norm(keyOf(b)) === k && inScope(b) && (!ev.shiftKey || b.shift)) {
         if (runOwn(b) !== false) { ev.preventDefault(); ev.stopImmediatePropagation(); }
         return;
       }

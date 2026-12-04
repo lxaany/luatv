@@ -579,7 +579,7 @@
       return;
     }
     if (!pipSupported()) { osd(SVG.pip, "PiP no disponible"); return; }
-    if (video.readyState < 1) { osd(SVG.pip, "Esperá a que cargue el video"); return; }
+    if (video.readyState < 1) { osd(SVG.pip, "Espera a que cargue el video"); return; }
     video.requestPictureInPicture().catch(function () { osd(SVG.pip, "No se pudo abrir PiP"); });
   }
   window.pcTogglePip = togglePip;

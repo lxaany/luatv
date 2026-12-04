@@ -339,3 +339,92 @@ html body #app .lua-trailer-btn:hover { background: rgba(255,255,255,.2); border
   background: #fff; color: #0a0a0a; font: 700 21px var(--pc-font); box-shadow: 0 10px 40px rgba(0,0,0,.5); transition: opacity .5s ease;
 }
 .lua-toast.is-out { opacity: 0; }
+
+/* =========================================================================
+   Volumen, controles de la TV en vivo y buscador de canales (luatv-media.js)
+   ========================================================================= */
+.lua-vol { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.lua-vol-btn {
+  width: 48px; height: 48px; border: 0; border-radius: 8px; background: transparent; color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+.lua-vol-btn svg { width: 28px; height: 28px; }
+.lua-vol-btn:hover, .lua-vol-btn.is-focused { background: rgba(255,255,255,.16); }
+.lua-vol-range {
+  -webkit-appearance: none; appearance: none; width: 120px; height: 6px; border-radius: 3px; cursor: pointer; margin: 0;
+  background: linear-gradient(to right, #fff 0, #fff var(--lua-vol, 100%), rgba(255,255,255,.25) var(--lua-vol, 100%));
+}
+.lua-vol-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.lua-vol-range:focus { outline: none; }
+.lua-vol-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255,255,255,.45); }
+
+html body #app .lua-live-ctrls { display: flex; align-items: center; gap: 6px; flex: none; }
+html body #app .lua-lc-sep { width: 1px; height: 28px; background: rgba(255,255,255,.18); margin: 0 6px; }
+html body #app .lua-lc-btn {
+  width: 48px; height: 48px; border: 0; border-radius: 8px; background: transparent; color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+html body #app .lua-lc-btn svg { width: 26px; height: 26px; }
+html body #app .lua-lc-btn:hover, html body #app .lua-lc-btn.is-focused { background: rgba(255,255,255,.16); }
+html body #app .lua-epg-bar .lua-live-ctrls + .lua-epg-cols { padding-left: 18px; border-left: 1px solid rgba(255,255,255,.12); }
+
+/* mini reproductor y tráiler */
+.lua-mini-bar .lua-vol-btn { width: 44px; height: 44px; }
+.lua-mini-bar .lua-vol-btn svg { width: 24px; height: 24px; }
+.lua-mini-bar .lua-vol-range { width: 84px; }
+html body #app .lua-trailer-ctl .lua-vol {
+  height: 52px; padding: 0 14px 0 2px; border-radius: 26px; border: 2px solid rgba(255,255,255,.5); background: rgba(0,0,0,.45);
+}
+html body #app .lua-trailer-ctl .lua-vol-btn { width: 48px; height: 48px; border-radius: 50%; }
+
+/* aviso de volumen fuera del reproductor */
+.lua-vol-toast {
+  position: absolute; left: 50%; top: 130px; z-index: 950; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
+  padding: 12px 22px; border-radius: 10px; background: rgba(20,20,20,.92); color: #fff; font-family: var(--pc-font);
+  font-size: 22px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .2s ease;
+}
+.lua-vol-toast svg { width: 28px; height: 28px; }
+.lua-vol-toast.is-on { opacity: 1; }
+
+/* buscador de canales */
+html body #app .live-fast.lua-ls-hidden { visibility: hidden; }
+html body #app .lua-live-search {
+  position: absolute; z-index: 6; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; box-sizing: border-box;
+  border-radius: 8px; background: #262626; border: 2px solid rgba(255,255,255,.55); font-family: var(--pc-font);
+}
+html body #app .lua-live-search:focus-within { border-color: #fff; }
+html body #app .lua-ls-ic { display: inline-flex; color: #bdbdbd; }
+html body #app .lua-ls-ic svg { width: 22px; height: 22px; }
+html body #app .lua-ls-input {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: #fff;
+  font-family: var(--pc-font); font-size: 21px;
+}
+html body #app .lua-ls-input::placeholder { color: #8c8c8c; }
+html body #app .lua-ls-input::-webkit-search-cancel-button { display: none; }
+html body #app .lua-ls-count { flex: none; color: #9a9a9a; font-size: 15px; white-space: nowrap; }
+html body #app .lua-ls-close {
+  flex: none; width: 38px; height: 38px; border: 0; border-radius: 6px; background: transparent; color: #fff; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+}
+html body #app .lua-ls-close svg { width: 20px; height: 20px; }
+html body #app .lua-ls-close:hover { background: rgba(255,255,255,.16); }
+html body #app .lua-live-results {
+  position: absolute; z-index: 6; overflow-y: auto; box-sizing: border-box; padding: 4px 6px 4px 0;
+  background: #141414; font-family: var(--pc-font);
+}
+html body #app .lua-live-results[hidden] { display: none; }
+html body #app .lua-lr {
+  display: flex; align-items: center; gap: 16px; width: 100%; min-height: 84px; margin: 0 0 6px; padding: 8px 14px 8px 8px;
+  border: 0; border-radius: 8px; background: #1c1c1c; color: #fff; text-align: left; cursor: pointer; box-sizing: border-box;
+}
+html body #app .lua-lr:hover { background: #262626; }
+html body #app .lua-lr:focus { outline: none; box-shadow: inset 0 0 0 3px #fff; background: #262626; }
+html body #app .lua-lr.is-current { box-shadow: inset 4px 0 0 #fff; }
+html body #app .lua-lr.is-current:focus { box-shadow: inset 0 0 0 3px #fff, inset 6px 0 0 #fff; }
+html body #app .lua-lr-logo { flex: none; width: 68px; height: 68px; border-radius: 6px; background: #262626; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+html body #app .lua-lr-logo img { max-width: 88%; max-height: 88%; object-fit: contain; }
+html body #app .lua-lr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html body #app .lua-lr-name { font-size: 21px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #app .lua-lr-cat { font-size: 15px; color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #app .lua-lr-num { flex: none; font-size: 16px; color: #8c8c8c; }
+html body #app .lua-live-results .lua-sf-empty { padding: 28px 18px; color: #9a9a9a; font-size: 20px; line-height: 1.4; }

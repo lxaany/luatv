@@ -118,13 +118,16 @@
     var bar = el("div", "lua-mini-bar");
     var name = el("div", "lua-mini-name", (document.querySelector(".live-channel") || {}).textContent || "TV en vivo");
     bar.appendChild(name);
-    var mute = miniBtn(v.muted ? "unmute" : "mute", v.muted ? "Activar sonido" : "Silenciar", function () {
-      v.muted = !v.muted;
-      mute.innerHTML = ICON[v.muted ? "unmute" : "mute"];
-      mute.setAttribute("aria-label", v.muted ? "Activar sonido" : "Silenciar");
-      mute.title = mute.getAttribute("aria-label");
-    });
-    bar.appendChild(mute);
+    if (window.LuaVolume) bar.appendChild(window.LuaVolume.control("lua-vol-mini"));
+    else {
+      var mute = miniBtn(v.muted ? "unmute" : "mute", v.muted ? "Activar sonido" : "Silenciar", function () {
+        v.muted = !v.muted;
+        mute.innerHTML = ICON[v.muted ? "unmute" : "mute"];
+        mute.setAttribute("aria-label", v.muted ? "Activar sonido" : "Silenciar");
+        mute.title = mute.getAttribute("aria-label");
+      });
+      bar.appendChild(mute);
+    }
     bar.appendChild(miniBtn("expand", "Volver a la TV en vivo", backToLive));
     bar.appendChild(miniBtn("close", "Cerrar el mini reproductor", function () { closeMini(true); }));
     mini.appendChild(bar);
@@ -260,22 +263,50 @@
       // el parámetro mute=1 no siempre se respeta: forzar el silencio por la API varias veces
       // mientras el reproductor arranca
       [0, 300, 800, 1500, 2500, 4000].forEach(function (ms) {
-        setTimeout(function () { if (trFrame === f && muted) ytCmd(f, "mute"); }, ms);
+        setTimeout(function () { if (trFrame !== f) return; if (muted) ytCmd(f, "mute"); else ytCmd(f, "setVolume", [trVol]); }, ms);
       });
       // dar tiempo a que arranque el video y desaparezca la interfaz de YouTube
       setTimeout(function () { if (trFrame === f) h.classList.add("lua-trailer-ready"); }, 2200);
     });
     var ctl = el("div", "lua-trailer-ctl");
-    var snd = el("button", "lua-trailer-btn");
-    snd.type = "button";
     var muted = !cfg.sound;
-    function paintSnd() { snd.innerHTML = ICON[muted ? "unmute" : "mute"]; snd.setAttribute("aria-label", muted ? "Activar sonido del tráiler" : "Silenciar el tráiler"); snd.title = snd.getAttribute("aria-label"); }
+    // Volumen propio del tráiler (empieza silenciado salvo que se elija lo contrario en Ajustes)
+    var trVol = Math.round(((window.LuaVolume && window.LuaVolume.get().volume) || 1) * 100) || 100;
+    var snd = el("div", "lua-vol lua-vol-trailer");
+    var sndBtn = el("button", "lua-vol-btn");
+    sndBtn.type = "button";
+    var sndRange = el("input", "lua-vol-range");
+    sndRange.type = "range"; sndRange.min = "0"; sndRange.max = "100"; sndRange.step = "1";
+    sndRange.setAttribute("aria-label", "Volumen del tráiler");
+    function paintSnd() {
+      var off = muted || trVol === 0;
+      sndBtn.innerHTML = ICON[off ? "unmute" : "mute"];
+      sndBtn.setAttribute("aria-label", off ? "Activar sonido del tráiler" : "Silenciar el tráiler");
+      sndBtn.title = sndBtn.getAttribute("aria-label");
+      sndRange.value = String(off ? 0 : trVol);
+      sndRange.style.setProperty("--lua-vol", (off ? 0 : trVol) + "%");
+    }
     paintSnd();
-    snd.addEventListener("click", function (ev) {
+    sndBtn.addEventListener("click", function (ev) {
       ev.stopPropagation();
-      muted = !muted; paintSnd();
+      muted = !muted;
+      if (!muted && trVol === 0) trVol = 50;
+      paintSnd();
+      if (!muted) ytCmd(f, "setVolume", [trVol]);
       ytCmd(f, muted ? "mute" : "unMute");
     });
+    sndRange.addEventListener("click", function (ev) { ev.stopPropagation(); });
+    sndRange.addEventListener("keydown", function (ev) { ev.stopPropagation(); });
+    sndRange.addEventListener("input", function (ev) {
+      ev.stopPropagation();
+      trVol = Number(sndRange.value) || 0;
+      var wasMuted = muted;
+      muted = trVol === 0;
+      paintSnd();
+      ytCmd(f, "setVolume", [trVol]);
+      if (muted) ytCmd(f, "mute"); else if (wasMuted) ytCmd(f, "unMute");
+    });
+    snd.appendChild(sndBtn); snd.appendChild(sndRange);
     var stop = el("button", "lua-trailer-btn");
     stop.type = "button";
     stop.innerHTML = ICON.close;

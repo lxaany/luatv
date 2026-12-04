@@ -46,12 +46,14 @@
   }
   /* CRITICAL: Prevent app.js TV-remote global handlers (Backspace = BACK, arrows, Space)
      from firing when the user is typing or deleting inside any PC text input! */
+  /* LuaTV: se frena en el documento (fase de burbuja, registrado antes que app.js) y no en
+     la captura de window: así el propio campo recibe sus teclas (Enter para guardar, etc.). */
   ["keydown", "keyup", "keypress"].forEach(function (evName) {
-    window.addEventListener(evName, function (ev) {
+    document.addEventListener(evName, function (ev) {
       if (isTextEntry(ev.target) && ev.key !== "Escape") {
-        ev.stopPropagation();
+        ev.stopImmediatePropagation();
       }
-    }, true);
+    }, false);
   });
   function playback() {
     var value = window.__xuperDesktopPlayback;
@@ -509,7 +511,7 @@
       liveMute.title = "Silenciar (M)";
       liveMute.addEventListener("click", function (ev) {
         ev.stopPropagation();
-        video.muted = !video.muted;
+        if (window.LuaVolume) window.LuaVolume.toggleMute({ silent: true }); else video.muted = !video.muted;
         updateBarState();
       });
       topTools.insertBefore(liveMute, topTools.firstChild);
@@ -924,13 +926,13 @@
     });
     muteBtn.addEventListener("click", function (ev) {
       ev.stopPropagation();
-      video.muted = !video.muted;
+      if (window.LuaVolume) window.LuaVolume.toggleMute({ silent: true }); else video.muted = !video.muted;
       updateBarState(); showBar();
     });
     volRange.addEventListener("input", function (ev) {
       ev.stopPropagation();
       var v = Math.max(0, Math.min(1, Number(volRange.value) / 100));
-      video.volume = v; video.muted = v === 0;
+      if (window.LuaVolume) window.LuaVolume.set(v, { silent: true }); else { video.volume = v; video.muted = v === 0; }
       updateBarState(); showBar();
     });
     function cycleQuality(ev) {
@@ -1235,8 +1237,11 @@
     } else if (key === "m" && video) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      video.muted = !video.muted;
-      if (window.pcPlayerOsd) window.pcPlayerOsd(video.muted ? ICON.volMute : ICON.volHigh, video.muted ? "Sin sonido" : "");
+      if (window.LuaVolume) window.LuaVolume.toggleMute();
+      else {
+        video.muted = !video.muted;
+        if (window.pcPlayerOsd) window.pcPlayerOsd(video.muted ? ICON.volMute : ICON.volHigh, video.muted ? "Sin sonido" : "");
+      }
     } else if ((key === " " || key === "k") && video) {
       event.preventDefault();
       event.stopImmediatePropagation();
