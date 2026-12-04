@@ -1,0 +1,72 @@
+/* =========================================================================
+   Mejoras de interfaz para PC (mouse + teclado).
+   Las medidas están en el lienzo de diseño de 1920x1080 que app.js escala.
+   ========================================================================= */
+
+/* La navegación superior y el layout de las páginas están en pc-theme.css */
+.home-tabs .tab-item { cursor: pointer; }
+
+/* --- Cursor y estados hover --- */
+.focusable, button, select, .live-row, .poster, .notify-item, .fast-btn { cursor: pointer; }
+input.focusable, input[type="text"], textarea { cursor: text; }
+
+.notify-item { border-radius: 50%; transition: background-color .15s ease; }
+.notify-item:hover { background-color: rgba(255, 255, 255, .1); }
+.fast-btn { transition: background-color .15s ease, color .15s ease; }
+.fast-btn:hover { background-color: rgba(74, 125, 255, .28); color: #ffffff; }
+
+/* Foco de teclado bien visible en botones nativos */
+button:focus-visible, select:focus-visible, input:focus-visible {
+  outline: 3px solid #4a7dff;
+  outline-offset: 2px;
+}
+
+/* --- Lista de canales: el nombre no se monta sobre la estrella --- */
+.live-row .row-name { padding-right: 52px; box-sizing: border-box; }
+
+/* --- Panel de atajos (F1) --- */
+#pc-shortcuts {
+  position: fixed; inset: 0;
+  display: none;
+  align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .72);
+  z-index: 100000;
+  font-family: inherit;
+}
+#pc-shortcuts.is-open { display: flex; }
+#pc-shortcuts .pcs-card {
+  width: min(760px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #10141d;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 14px;
+  padding: 26px 30px 22px;
+  color: #e8ecf3;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+}
+#pc-shortcuts h2 { margin: 0 0 4px; font-size: 24px; }
+#pc-shortcuts .pcs-sub { margin: 0 0 18px; color: #8a93a3; font-size: 14px; }
+#pc-shortcuts h3 {
+  margin: 18px 0 8px; font-size: 13px; letter-spacing: .12em;
+  text-transform: uppercase; color: #4a7dff;
+}
+#pc-shortcuts .pcs-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px;
+}
+#pc-shortcuts .pcs-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); font-size: 15px;
+}
+#pc-shortcuts kbd {
+  display: inline-block; min-width: 22px; padding: 2px 7px; margin-left: 3px;
+  border-radius: 5px; border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06); font-family: inherit; font-size: 13px;
+  text-align: center; white-space: nowrap; color: #ffffff;
+}
+#pc-shortcuts .pcs-close {
+  display: block; margin: 20px 0 0 auto; padding: 9px 20px;
+  border-radius: 8px; border: 0; background: #4a7dff; color: #fff;
+  font-size: 15px; font-weight: 600; cursor: pointer;
+}
+#pc-shortcuts .pcs-close:hover { background: #3a68e0; }

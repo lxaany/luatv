@@ -1,0 +1,1304 @@
+/* =========================================================================
+   Tema PC estilo servicio de streaming (inspirado en Netflix).
+   Se carga al final: pisa los estilos de TV con selectores más específicos.
+   Todas las medidas están en el lienzo de diseño de 1920x1080 que app.js escala.
+   ========================================================================= */
+
+:root {
+  --pc-bg: #141414;
+  --pc-bg-2: #181818;
+  --pc-panel: #1f1f1f;
+  --pc-red: #e50914;
+  --pc-red-2: #b20710;
+  --pc-text: #e5e5e5;
+  --pc-text-2: #b3b3b3;
+  --pc-text-3: #808080;
+  --pc-gray-btn: rgba(109, 109, 110, .7);
+  --pc-gray-btn-h: rgba(109, 109, 110, .45);
+  --pc-pad: 60px;
+  --pc-font: "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html, body { background: #000 !important; }
+html body #app {
+  background: var(--pc-bg) !important;
+  font-family: var(--pc-font) !important;
+  color: var(--pc-text);
+}
+html body #app .screen { background: var(--pc-bg) !important; }
+
+/* Barras de desplazamiento discretas en toda la app */
+/* Barra de scroll vertical estilizada en todo lo que se puede bajar.
+   Chromium ignora ::-webkit-scrollbar si hay scrollbar-width/scrollbar-color,
+   así que se anulan los valores que traen los otros CSS. Las filas horizontales
+   no muestran barra (alto 0): se mueven con las flechas o la rueda. */
+html body * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+html body ::-webkit-scrollbar { display: block !important; width: 18px !important; height: 0 !important; background: transparent !important; }
+html body ::-webkit-scrollbar-track { background: transparent !important; margin: 6px 0; }
+html body ::-webkit-scrollbar-thumb {
+  background-color: rgba(255,255,255,.3) !important;
+  border: 4px solid transparent !important; background-clip: padding-box !important;
+  border-radius: 10px !important; min-height: 60px;
+}
+html body ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.45) !important; }
+html body ::-webkit-scrollbar-thumb:active { background-color: var(--pc-red) !important; }
+html body ::-webkit-scrollbar-corner,
+html body ::-webkit-scrollbar-button { display: none !important; background: transparent !important; }
+
+/* =========================================================================
+   PANTALLA DE INICIO (splash)
+   ========================================================================= */
+html body #screen-welcome { background: #000 !important; }
+#screen-welcome .welcome-mascot,
+#screen-welcome .welcome-free { display: none !important; }
+#screen-welcome .welcome-logo {
+  display: block !important; position: absolute !important;
+  left: 870px !important; top: 220px !important; width: 180px !important; height: 180px !important;
+  overflow: visible !important; background: none !important; box-shadow: none !important;
+  animation: pcSplashIn 1.1s cubic-bezier(.2,.8,.2,1) both;
+}
+#screen-welcome .welcome-logo img {
+  width: 100% !important; height: 100% !important; margin: 0 !important;
+  max-width: none !important; object-fit: contain !important;
+  filter: drop-shadow(0 12px 40px rgba(229,9,20,.35)) !important;
+}
+#screen-welcome .welcome-name {
+  position: absolute !important;
+  left: 0 !important; right: 0 !important; top: 430px !important;
+  width: auto !important;
+  text-align: center !important;
+  font-family: var(--pc-font) !important;
+  font-size: 128px !important; line-height: 140px !important;
+  font-weight: 900 !important; letter-spacing: -2px !important;
+  color: var(--pc-red) !important;
+  text-shadow: 0 10px 50px rgba(229, 9, 20, .35) !important;
+  background: none !important; -webkit-text-fill-color: var(--pc-red) !important;
+  animation: pcSplashIn 1.1s cubic-bezier(.2,.8,.2,1) both;
+}
+#screen-welcome .welcome-version {
+  position: absolute !important;
+  left: 0 !important; right: 0 !important; top: 584px !important;
+  text-align: center !important; width: auto !important;
+  font-size: 20px !important; letter-spacing: 6px !important;
+  color: var(--pc-text-3) !important;
+}
+#screen-welcome .welcome-loading {
+  position: absolute !important;
+  left: 810px !important; top: 650px !important; width: 300px !important;
+}
+#screen-welcome .welcome-loader-bar {
+  height: 4px !important; border-radius: 4px !important;
+  background: rgba(255,255,255,.12) !important; overflow: hidden;
+}
+#screen-welcome .welcome-loader-fill { background: var(--pc-red) !important; box-shadow: none !important; }
+@keyframes pcSplashIn {
+  from { opacity: 0; transform: scale(.86); letter-spacing: 18px; }
+  to   { opacity: 1; transform: scale(1); letter-spacing: -2px; }
+}
+
+/* =========================================================================
+   NAVEGACIÓN SUPERIOR (reemplaza el menú lateral de TV)
+   ========================================================================= */
+html body #screen-home .home-sidebar-bg,
+html body #screen-home .home-port-credit,
+html body #screen-home #desktop-catalog-fab { display: none !important; }
+
+html body #screen-home #home-tabs.home-tabs,
+html body #screen-home #home-tabs.home-tabs.is-collapsed,
+html body #screen-home #home-tabs.home-tabs.is-expanded {
+  position: absolute !important;
+  left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+  width: 1920px !important; height: 104px !important;
+  padding: 0 600px 0 290px !important;
+  box-sizing: border-box !important;
+  display: flex !important; flex-direction: row !important;
+  align-items: center !important; gap: 4px !important;
+  overflow: visible !important;
+  background: linear-gradient(180deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.45) 55%, rgba(0,0,0,0) 100%) !important;
+  border: 0 !important; box-shadow: none !important;
+  transform: none !important; translate: none !important;
+  z-index: 60 !important;
+  transition: background-color .35s ease !important;
+}
+html body #screen-home.pc-scrolled #home-tabs.home-tabs { background-color: rgba(20,20,20,.97) !important; }
+
+/* Logo propio a la izquierda */
+/* Mascota de LuaTV con contorno blanco */
+html body #screen-home #home-tabs.home-tabs::before {
+  content: "" !important;
+  position: absolute !important;
+  left: var(--pc-pad) !important; top: 20px !important;
+  width: 62px !important; height: 62px !important;
+  background: url("../images/brand/luatv-logo-512.png") center / contain no-repeat !important;
+  display: block !important;
+}
+html body #screen-home #home-tabs.home-tabs::after {
+  content: "LuaTV" !important;
+  position: absolute !important;
+  left: 132px !important; top: 30px !important;
+  font-family: var(--pc-font) !important;
+  font-size: 38px !important; line-height: 44px !important;
+  font-weight: 900 !important; letter-spacing: -1px !important;
+  color: var(--pc-red) !important;
+  display: block !important;
+  text-shadow: none !important;
+}
+html body #screen-home #home-tabs .tabs-brand,
+html body #screen-home #home-tabs .tabs-group { display: none !important; }
+
+html body #screen-home #home-tabs .tab-item,
+html body #screen-home #home-tabs.is-collapsed .tab-item,
+html body #screen-home #home-tabs.is-expanded .tab-item {
+  position: relative !important;
+  left: auto !important; top: auto !important;
+  width: auto !important; height: 48px !important;
+  margin: 0 !important; padding: 0 14px !important;
+  flex: 0 0 auto !important;
+  display: flex !important; align-items: center !important;
+  background: transparent !important;
+  border: 0 !important; border-radius: 6px !important;
+  box-shadow: none !important; outline: 0 !important;
+  transform: none !important;
+}
+html body #screen-home #home-tabs .tab-item .tab-pill,
+html body #screen-home #home-tabs .tab-item .tab-icon,
+html body #screen-home #home-tabs .tab-item::before,
+html body #screen-home #home-tabs .tab-item::after { display: none !important; }
+html body #screen-home #home-tabs .tab-item .tab-title,
+html body #screen-home #home-tabs.is-collapsed .tab-item .tab-title {
+  display: block !important;
+  position: static !important;
+  width: auto !important; height: auto !important;
+  font-family: var(--pc-font) !important;
+  font-size: 21px !important; line-height: 28px !important;
+  font-weight: 500 !important; letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--pc-text) !important;
+  opacity: .82;
+  white-space: nowrap !important;
+  transition: opacity .2s ease, color .2s ease;
+}
+html body #screen-home #home-tabs .tab-item:hover .tab-title { opacity: 1; color: #fff !important; }
+html body #screen-home #home-tabs .tab-item.is-selected .tab-title { opacity: 1; font-weight: 700 !important; color: #fff !important; }
+html body #screen-home #home-tabs .tab-item.is-focused {
+  background: rgba(255,255,255,.12) !important;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.85) !important;
+}
+html body #screen-home #home-tabs .tab-item.is-focused .tab-title { opacity: 1; color: #fff !important; }
+/* Enlace extra "Explorar todo" (catálogo completo) */
+html body #screen-home #home-tabs .pc-nav-extra .tab-title { color: var(--pc-text-2) !important; }
+
+/* Iconos de la derecha (buscar, filtro, perfil) */
+html body #screen-home #home-notify.home-notify {
+  position: absolute !important;
+  right: var(--pc-pad) !important; left: auto !important; top: 26px !important;
+  height: 52px !important;
+  display: flex !important; align-items: center !important; gap: 14px !important;
+  z-index: 61 !important;
+}
+html body #screen-home #home-notify .notify-divider,
+html body #screen-home #home-notify .notify-wifi,
+html body #screen-home #home-notify .notify-time { display: none !important; }
+html body #screen-home #home-notify .notify-item {
+  width: 52px !important; height: 52px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: background-color .15s ease;
+}
+html body #screen-home #home-notify .notify-item .n-normal,
+html body #screen-home #home-notify .notify-item .n-focus { width: 30px !important; height: 30px !important; }
+html body #screen-home #home-notify .notify-item svg { width: 30px !important; height: 30px !important; }
+html body #screen-home #home-notify .notify-item:hover { background: rgba(255,255,255,.12) !important; }
+html body #screen-home #home-notify .notify-item.is-focused {
+  background: rgba(255,255,255,.14) !important;
+  box-shadow: inset 0 0 0 2px #fff !important;
+}
+
+/* =========================================================================
+   PÁGINAS DE CATÁLOGO: flujo vertical (portada + filas)
+   ========================================================================= */
+html body #screen-home #home-pages.home-pages.pc-vod {
+  top: 0 !important; left: 0 !important;
+  width: 1920px !important; height: 1080px !important;
+  translate: none !important; scale: none !important; transform: none !important;
+}
+html body #screen-home #home-pages.pc-vod > .home-page.is-current {
+  position: absolute !important;
+  left: 0 !important; top: 0 !important;
+  width: 1920px !important; height: 1080px !important;
+  margin: 0 !important; padding: 0 0 90px !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  overflow-x: hidden !important; overflow-y: auto !important;
+  scroll-behavior: auto;
+  background: var(--pc-bg) !important;
+}
+html body #screen-home #home-pages.pc-vod > .home-page.is-current > * {
+  position: relative !important;
+  left: auto !important; top: auto !important;
+}
+/* Los bloques "bento" de TV se reemplazan por la portada (.pc-hero) */
+html body #screen-home #home-pages.pc-vod > .home-page.pc-has-hero > .bento,
+html body #screen-home #home-pages.pc-vod > .home-page.pc-has-hero > .bento-dots { display: none !important; }
+
+/* Títulos de fila */
+html body #screen-home #home-pages.pc-vod .kids-subtitle {
+  display: block !important;
+  width: auto !important; height: auto !important;
+  margin: 26px var(--pc-pad) 0 !important; padding: 0 !important;
+  font-family: var(--pc-font) !important;
+  font-size: 29px !important; line-height: 38px !important;
+  font-weight: 700 !important; letter-spacing: 0 !important;
+  color: var(--pc-text) !important;
+  background: none !important; border: 0 !important;
+  overflow: visible !important;
+  z-index: 3;
+}
+html body #screen-home #home-pages.pc-vod .kids-subtitle::before,
+html body #screen-home #home-pages.pc-vod .kids-subtitle::after { display: none !important; }
+
+/* Filas (carruseles) */
+html body #screen-home #home-pages.pc-vod .catalog-rail {
+  display: flex !important;
+  flex-direction: row !important; flex-wrap: nowrap !important;
+  gap: 10px !important;
+  width: 1920px !important; height: auto !important;
+  margin: 0 !important;
+  padding: 14px var(--pc-pad) 30px !important;
+  box-sizing: border-box !important;
+  overflow-x: auto !important; overflow-y: hidden !important;
+  white-space: nowrap !important;
+  scroll-padding: 0 var(--pc-pad);
+  z-index: 2;
+}
+html body #screen-home #home-pages.pc-vod .catalog-rail:hover { z-index: 4; }
+
+/* Pósters */
+html body #app .catalog-rail .poster,
+html body #app .catalog-rail .poster.gold {
+  position: relative !important;
+  left: auto !important; top: auto !important;
+  flex: 0 0 auto !important;
+  width: 226px !important; height: 339px !important;
+  margin: 0 !important;
+  border: 0 !important; border-radius: 6px !important;
+  outline: 0 !important;
+  background: #222 !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45) !important;
+  overflow: hidden !important;
+  transform: none;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease !important;
+  will-change: transform;
+}
+html body #app .poster .p-img {
+  width: 100% !important; height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 0 !important;
+}
+html body #app .poster::before,
+html body #app .poster::after { display: none !important; }
+html body #app .poster .p-shade {
+  background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.9) 100%) !important;
+  opacity: 0; transition: opacity .25s ease;
+}
+html body #app .poster .p-title {
+  opacity: 0; transition: opacity .25s ease;
+  font-family: var(--pc-font) !important;
+  font-size: 19px !important; font-weight: 600 !important;
+  text-shadow: 0 1px 4px rgba(0,0,0,.9) !important;
+}
+html body #app .poster.poster.poster:hover,
+html body #app .poster.poster.poster.is-focused {
+  transform: scale(1.09) !important;
+  z-index: 10 !important;
+  box-shadow: 0 18px 40px rgba(0,0,0,.75), 0 0 0 3px #fff !important;
+}
+html body #app .poster.poster.poster:hover:not(.is-focused) { box-shadow: 0 18px 40px rgba(0,0,0,.75) !important; }
+html body #app .poster:hover .p-shade, html body #app .poster.is-focused .p-shade,
+html body #app .poster:hover .p-title, html body #app .poster.is-focused .p-title { opacity: 1; }
+/* El primer póster crece hacia la derecha para no recortarse */
+html body #app .catalog-rail .poster:first-child { transform-origin: left center; }
+
+/* "Continuar viendo": barra roja de progreso */
+html body #app .history-rail-card .p-shade, html body #app .history-rail-card .p-title { opacity: 1; }
+html body #app .history-rail-bar {
+  left: 10px !important; right: 10px !important; bottom: 10px !important;
+  height: 4px !important; border-radius: 0 !important;
+  background: rgba(255,255,255,.3) !important;
+}
+html body #app .history-rail-fill { background: var(--pc-red) !important; border-radius: 0 !important; box-shadow: none !important; }
+html body #app .history-rail-badge {
+  background: rgba(0,0,0,.65) !important; color: #fff !important;
+  border: 0 !important; border-radius: 4px !important;
+  font-size: 16px !important; font-weight: 600 !important;
+}
+
+/* Tarjeta "Ver más" */
+html body #app .poster.see-more {
+  display: flex !important; flex-direction: column !important;
+  align-items: center !important; justify-content: center !important;
+  background: #1c1c1c !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12) !important;
+}
+html body #app .poster.see-more > * { position: static !important; transform: none !important; }
+html body #app .poster.see-more .see-more-dots { font-size: 48px !important; line-height: 40px !important; color: var(--pc-text-2) !important; }
+html body #app .poster.see-more .see-more-label { font-size: 24px !important; font-weight: 700 !important; color: #fff !important; margin-top: 10px !important; }
+html body #app .poster.see-more .see-more-count { font-size: 17px !important; color: var(--pc-text-3) !important; margin-top: 6px !important; }
+
+/* Flechas de las filas (solo mouse) */
+#pc-rail-nav { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 40; pointer-events: none; }
+#pc-rail-nav .pc-rail-arrow {
+  position: absolute; width: 56px;
+  display: none; align-items: center; justify-content: center;
+  border: 0; padding: 0;
+  color: #fff; background: rgba(20,20,20,.55);
+  pointer-events: auto; cursor: pointer;
+  transition: background-color .15s ease;
+}
+#pc-rail-nav .pc-rail-arrow.is-visible { display: flex; }
+#pc-rail-nav .pc-rail-arrow:hover { background: rgba(20,20,20,.82); }
+#pc-rail-nav .pc-rail-arrow svg { width: 40px; height: 40px; transition: transform .15s ease; }
+#pc-rail-nav .pc-rail-arrow:hover svg { transform: scale(1.25); }
+
+/* =========================================================================
+   PORTADA DESTACADA (billboard)
+   ========================================================================= */
+.pc-hero {
+  position: relative !important;
+  width: 1920px; height: 900px;
+  margin-bottom: -150px;
+  overflow: hidden;
+  background: #000;
+  z-index: 1;
+}
+.pc-hero-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center 20%;
+  opacity: 0; transform: scale(1.04);
+  transition: opacity .9s ease, transform 8s ease-out;
+}
+.pc-hero-bg.is-shown { opacity: 1; transform: scale(1); }
+.pc-hero-vignette {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(77deg, rgba(0,0,0,.78) 0%, rgba(0,0,0,.35) 38%, rgba(0,0,0,0) 62%),
+    linear-gradient(180deg, rgba(20,20,20,0) 55%, rgba(20,20,20,.65) 80%, var(--pc-bg) 100%);
+}
+.pc-hero-info {
+  position: absolute;
+  left: var(--pc-pad); top: 250px;
+  width: 820px;
+  transition: opacity .45s ease;
+}
+.pc-hero-info.is-swapping { opacity: 0; }
+.pc-hero-kicker {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 20px; font-weight: 700; letter-spacing: 4px;
+  text-transform: uppercase; color: var(--pc-text-2);
+}
+.pc-hero-kicker b {
+  color: var(--pc-red); font-weight: 900; font-size: 30px; letter-spacing: 0;
+}
+.pc-hero-title {
+  margin: 14px 0 0;
+  font-size: 84px; line-height: 90px; font-weight: 900; letter-spacing: -1.5px;
+  color: #fff;
+  text-shadow: 2px 4px 18px rgba(0,0,0,.55);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pc-hero-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+  margin-top: 18px;
+  font-size: 22px; font-weight: 600; color: var(--pc-text);
+}
+.pc-hero-meta .pc-score { color: #46d369; font-weight: 800; }
+.pc-hero-meta .pc-pill {
+  padding: 1px 9px; border: 1px solid rgba(255,255,255,.45); border-radius: 4px;
+  font-size: 18px; color: var(--pc-text-2);
+}
+.pc-hero-synopsis {
+  margin: 18px 0 0;
+  font-size: 24px; line-height: 34px; font-weight: 400; color: #f2f2f2;
+  text-shadow: 1px 2px 6px rgba(0,0,0,.6);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pc-hero-actions { display: flex; gap: 16px; margin-top: 30px; }
+.pc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  height: 64px; padding: 0 34px 0 28px;
+  border: 0; border-radius: 6px;
+  font-family: var(--pc-font); font-size: 25px; font-weight: 700;
+  cursor: pointer; user-select: none;
+  transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.pc-btn svg { width: 34px; height: 34px; flex: none; }
+.pc-btn-primary { background: #fff; color: #000; }
+.pc-btn-primary:hover { background: rgba(255,255,255,.78); }
+.pc-btn-secondary { background: var(--pc-gray-btn); color: #fff; }
+.pc-btn-secondary:hover { background: var(--pc-gray-btn-h); }
+.pc-btn.is-focused { box-shadow: 0 0 0 4px var(--pc-bg), 0 0 0 7px #fff; transform: scale(1.04); }
+.pc-hero-dots {
+  position: absolute; right: var(--pc-pad); bottom: 200px;
+  display: flex; gap: 10px;
+}
+.pc-hero-dot {
+  width: 34px; height: 5px; border-radius: 3px;
+  background: rgba(255,255,255,.3); cursor: pointer; border: 0; padding: 0;
+  transition: background-color .3s ease, width .3s ease;
+}
+.pc-hero-dot.is-active { width: 54px; background: #fff; }
+.pc-hero-badge {
+  position: absolute; right: 0; bottom: 250px;
+  padding: 8px 60px 8px 18px;
+  border-left: 4px solid #fff;
+  background: rgba(51,51,51,.6);
+  font-size: 22px; font-weight: 600; color: #fff;
+}
+
+/* =========================================================================
+   TV EN VIVO (página 0): solo colores; el layout de TV se mantiene
+   ========================================================================= */
+html body #screen-home #home-pages.home-pages:not(.pc-vod) { top: 112px !important; left: 0 !important; translate: none !important; scale: none !important; }
+html body #screen-home #home-pages:not(.pc-vod) > .home-page.is-current { background: var(--pc-bg) !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-main,
+html body #screen-home #home-pages:not(.pc-vod) .live-focus {
+  left: var(--pc-pad) !important; top: 10px !important;
+  width: 1424px !important; height: 801px !important;
+  border-radius: 8px !important; overflow: hidden !important;
+}
+html body #screen-home #home-pages:not(.pc-vod) .live-main .live-preview-video,
+html body #screen-home #home-pages:not(.pc-vod) .live-main .live-frame { width: 100% !important; height: 100% !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-main .live-info {
+  top: auto !important; bottom: 0 !important; width: 100% !important; height: 140px !important;
+  background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,.8)) !important;
+}
+html body #screen-home #home-pages:not(.pc-vod) .live-main .live-channel {
+  left: 36px !important; right: auto !important; top: auto !important; bottom: 34px !important;
+  width: auto !important; max-width: 1200px !important;
+  font-size: 34px !important; font-weight: 700 !important; color: #fff !important;
+}
+html body #screen-home #home-pages:not(.pc-vod) .live-main .live-fullscreen { left: auto !important; right: 36px !important; top: auto !important; bottom: 36px !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-focus.is-focused { box-shadow: 0 0 0 4px #fff !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-fast { left: 1514px !important; top: 10px !important; width: 346px !important; background: var(--pc-panel) !important; border-radius: 8px !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-list { left: 1514px !important; top: 80px !important; width: 346px !important; height: 731px !important; }
+html body #screen-home #home-pages:not(.pc-vod) .live-arrow-up,
+html body #screen-home #home-pages:not(.pc-vod) .live-arrow-down { display: none !important; }
+html body #screen-home #home-pages .live-row.live-row { width: 336px !important; background: var(--pc-bg-2) !important; border-radius: 6px !important; }
+html body #app .live-row .row-name { font-size: 22px !important; }
+html body #app .fast-btn { background: transparent !important; border-radius: 6px !important; }
+html body #app .live-row.is-focused,
+html body #app .live-row:hover { background: rgba(255,255,255,.1) !important; }
+html body #app .live-row.is-current { box-shadow: inset 4px 0 0 var(--pc-red) !important; }
+
+/* =========================================================================
+   DETALLE DEL TÍTULO
+   ========================================================================= */
+html body #screen-detail { background: var(--pc-bg) !important; overflow: hidden !important; }
+html body #screen-detail::before {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  background-image: var(--pc-detail-bg, none);
+  background-size: cover; background-position: center;
+  filter: blur(40px) saturate(1.2); transform: scale(1.15);
+  opacity: .35;
+}
+html body #screen-detail::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(20,20,20,.2) 0%, rgba(20,20,20,.7) 50%, var(--pc-bg) 70%);
+}
+html body #screen-detail > * { z-index: 2 !important; }
+html body #screen-detail .detail-bg,
+html body #screen-detail .detail-backdrop { display: none !important; }
+
+html body #screen-detail #detail-left.detail-left {
+  position: absolute !important;
+  left: 80px !important; top: 56px !important;
+  width: 900px !important; height: auto !important;
+}
+html body #screen-detail .detail-update { margin-top: 10px !important; font-size: 22px !important; font-weight: 700 !important; color: #46d369 !important; }
+html body #screen-detail .detail-synopsis .detail-more { background: #141414 !important; color: #fff !important; font-weight: 700 !important; padding-left: 8px !important; }
+html body #screen-detail .detail-synopsis .detail-more.is-focused { box-shadow: 0 0 0 2px #fff !important; border-radius: 4px; }
+html body #screen-detail .detail-titlewrap { display: flex !important; align-items: baseline !important; gap: 8px 22px !important; flex-wrap: wrap; height: auto !important; overflow: visible !important; }
+html body #screen-detail .detail-title {
+  font-family: var(--pc-font) !important;
+  font-size: 60px !important; line-height: 68px !important;
+  font-weight: 900 !important; letter-spacing: -1px !important;
+  color: #fff !important; white-space: normal !important;
+  width: auto !important; max-width: 900px !important; height: auto !important; max-height: 136px !important;
+  display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important;
+  text-shadow: 2px 4px 16px rgba(0,0,0,.5) !important;
+}
+html body #screen-detail .detail-score { color: #46d369 !important; font-size: 28px !important; font-weight: 800 !important; }
+html body #screen-detail .detail-score-star { color: #46d369 !important; }
+html body #screen-detail .detail-meta { margin-top: 14px !important; display: flex !important; flex-wrap: wrap; gap: 14px !important; align-items: center; }
+html body #screen-detail .detail-badge {
+  font-size: 22px !important; font-weight: 600 !important; color: var(--pc-text) !important;
+  background: none !important; border: 0 !important; padding: 0 !important;
+}
+html body #screen-detail .detail-badge-quality {
+  padding: 0 8px !important; border: 1px solid rgba(255,255,255,.5) !important; border-radius: 4px !important;
+  font-size: 17px !important; color: var(--pc-text-2) !important;
+}
+html body #screen-detail .detail-genres { margin-top: 14px !important; }
+html body #screen-detail .detail-genres .chip {
+  background: none !important; border: 0 !important; padding: 0 !important; margin: 0 12px 0 0 !important;
+  font-size: 20px !important; color: var(--pc-text-2) !important;
+}
+html body #screen-detail .detail-genres .chip + .chip::before { content: "•  "; color: #555; }
+html body #screen-detail .detail-synopsis { margin-top: 20px !important; }
+html body #screen-detail .detail-synopsis,
+html body #screen-detail .detail-synopsis .text {
+  font-size: 24px !important; line-height: 35px !important; color: #f0f0f0 !important;
+  text-indent: 0 !important; padding: 0 !important;
+}
+html body #screen-detail .detail-row { margin-top: 10px !important; font-size: 20px !important; }
+html body #screen-detail .detail-row .label { color: var(--pc-text-3) !important; font-weight: 400 !important; font-size: 20px !important; }
+html body #screen-detail .detail-row .val { color: var(--pc-text-2) !important; font-size: 20px !important; }
+
+/* La imagen del título pasa a ser el fondo; el botón "Ver en grande" queda como tarjeta */
+/* La imagen del título ocupa la derecha y se funde con el fondo (como Netflix) */
+html body #screen-detail #detail-player.detail-player {
+  position: absolute !important;
+  left: auto !important; right: 0 !important; top: 0 !important;
+  width: 1180px !important; height: 664px !important;
+  border: 0 !important; border-radius: 0 !important; outline: 0 !important;
+  box-shadow: none !important; background: transparent !important;
+  overflow: hidden !important; z-index: 1 !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.6) 18%, #000 42%), linear-gradient(180deg, #000 62%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+html body #screen-detail #detail-player .detail-player-poster { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 0 !important; }
+html body #screen-detail #detail-player .detail-player-center-btn {
+  position: absolute !important; left: auto !important; right: 80px !important; top: 300px !important;
+  width: auto !important; height: 56px !important; padding: 0 22px !important;
+  display: flex !important; align-items: center !important; gap: 10px !important;
+  border-radius: 28px !important; background: rgba(0,0,0,.55) !important; color: #fff !important;
+  opacity: 0; transition: opacity .2s ease; transform: none !important;
+}
+html body #screen-detail #detail-player .detail-player-center-btn .detail-player-icon { display: flex !important; width: 26px !important; height: 26px !important; }
+html body #screen-detail #detail-player .detail-player-center-btn svg { width: 26px !important; height: 26px !important; }
+html body #screen-detail #detail-player .detail-player-label { font-size: 21px !important; font-weight: 600 !important; }
+html body #screen-detail #detail-player.is-focused .detail-player-center-btn,
+html body #screen-detail #detail-player:hover .detail-player-center-btn { opacity: 1; }
+html body #screen-detail #detail-player.is-focused .detail-player-center-btn { box-shadow: 0 0 0 3px #fff !important; }
+html body #screen-detail > .detail-left, html body #screen-detail > .detail-buttons, html body #screen-detail > .detail-bottom { z-index: 3 !important; }
+
+html body #screen-detail #detail-buttons.detail-buttons {
+  position: absolute !important;
+  left: 80px !important; top: 492px !important;
+  width: auto !important; height: auto !important;
+  display: flex !important; gap: 14px !important;
+}
+html body #screen-detail .detail-btn {
+  position: relative !important; left: auto !important; top: auto !important;
+  width: auto !important; min-width: 0 !important; height: 60px !important;
+  padding: 0 28px 0 22px !important; margin: 0 !important;
+  display: inline-flex !important; align-items: center !important; gap: 10px !important;
+  border: 0 !important; border-radius: 6px !important;
+  background: var(--pc-gray-btn) !important; color: #fff !important;
+  box-shadow: none !important;
+  font-family: var(--pc-font) !important;
+  transition: background-color .15s ease, transform .15s ease, box-shadow .15s ease !important;
+}
+html body #screen-detail .detail-btn .detail-btn-label { position: static !important; font-size: 23px !important; font-weight: 700 !important; color: inherit !important; line-height: 60px !important; }
+html body #screen-detail .detail-btn .detail-btn-icon {
+  position: static !important; width: 30px !important; height: 30px !important; color: inherit !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  line-height: 0 !important; overflow: visible !important; margin: 0 !important;
+}
+html body #screen-detail .detail-btn .detail-btn-icon svg { width: 30px !important; height: 30px !important; vertical-align: top !important; }
+html body #screen-detail .detail-btn:hover { background: var(--pc-gray-btn-h) !important; }
+html body #screen-detail .detail-btn:first-child { background: #fff !important; color: #000 !important; }
+html body #screen-detail .detail-btn:first-child:hover { background: rgba(255,255,255,.78) !important; }
+html body #screen-detail .detail-btn.is-focused {
+  transform: scale(1.05) !important;
+  box-shadow: 0 0 0 3px var(--pc-bg), 0 0 0 6px #fff !important;
+}
+
+html body #screen-detail #detail-bottom.detail-bottom {
+  position: absolute !important;
+  left: 0 !important; top: 584px !important;
+  width: 1920px !important; height: 496px !important;
+  padding: 0 !important; box-sizing: border-box !important;
+}
+/* Temporadas: pestañas de texto; episodios: cuadros grises, el actual en rojo */
+html body #screen-detail .detail-seasons-rail { left: 80px !important; top: 0 !important; width: 1760px !important; height: 56px !important; gap: 6px !important; }
+html body #screen-detail .detail-season-btn {
+  height: 48px !important; line-height: 48px !important; padding: 0 16px !important;
+  background: transparent !important; border: 0 !important; border-radius: 4px !important; box-shadow: none !important;
+  font-size: 22px !important; font-weight: 600 !important; color: var(--pc-text-3) !important;
+}
+html body #screen-detail .detail-season-btn:hover { color: #fff !important; }
+html body #screen-detail .detail-season-btn.is-selected { color: #fff !important; box-shadow: inset 0 -3px 0 var(--pc-red) !important; }
+html body #screen-detail .detail-season-btn.is-focused { color: #fff !important; background: rgba(255,255,255,.12) !important; box-shadow: inset 0 0 0 2px #fff !important; }
+html body #screen-detail .detail-episodes { left: 80px !important; top: 62px !important; width: 1760px !important; gap: 8px !important; }
+html body #screen-detail .detail-episode {
+  width: 84px !important; height: 56px !important;
+  background: rgba(255,255,255,.08) !important; border: 0 !important; border-radius: 4px !important; box-shadow: none !important;
+}
+html body #screen-detail .detail-episode .ep-num { width: 84px !important; height: 56px !important; line-height: 56px !important; font-size: 22px !important; font-weight: 700 !important; color: var(--pc-text) !important; }
+html body #screen-detail .detail-episode:hover { background: rgba(255,255,255,.18) !important; }
+html body #screen-detail .detail-episode.is-playing { background: var(--pc-red) !important; }
+html body #screen-detail .detail-episode.is-playing .ep-num { color: #fff !important; }
+html body #screen-detail .detail-episode.is-focused { box-shadow: 0 0 0 3px #fff !important; transform: scale(1.06); }
+html body #screen-detail .detail-related {
+  position: absolute !important; left: 80px !important; top: 10px !important;
+  font-size: 28px !important; font-weight: 700 !important; color: var(--pc-text) !important;
+  padding: 0 !important; margin: 0 0 6px !important; border: 0 !important; background: none !important;
+}
+html body #screen-detail .detail-related::before { display: none !important; }
+html body #screen-detail #detail-bottom:has(.detail-seasons-rail) .detail-related { top: 148px !important; }
+html body #screen-detail .detail-grid {
+  left: 80px !important; top: 54px !important; width: 1760px !important; height: 440px !important;
+  gap: 16px !important; padding: 10px 0 0 4px !important; box-sizing: border-box !important; overflow-y: hidden !important;
+}
+html body #screen-detail #detail-bottom:has(.detail-seasons-rail) .detail-grid { top: 192px !important; height: 304px !important; }
+html body #screen-detail .detail-grid .cell { width: 180px !important; height: 290px !important; flex: 0 0 auto !important; margin: 0 !important; }
+html body #screen-detail .detail-grid .cell .poster { width: 180px !important; height: 254px !important; transition: transform .25s ease, box-shadow .25s ease !important; }
+html body #screen-detail .detail-grid .cell .d-name { top: 262px !important; width: 180px !important; height: 26px !important; line-height: 26px !important; white-space: nowrap !important; text-overflow: ellipsis !important; text-align: left !important; }
+html body #screen-detail .detail-grid .poster { border: 0 !important; border-radius: 6px !important; }
+html body #screen-detail .detail-grid .d-name { color: var(--pc-text-2) !important; font-size: 19px !important; }
+
+/* =========================================================================
+   BÚSQUEDA: campo grande arriba, sin teclado en pantalla
+   ========================================================================= */
+html body #screen-search { background: var(--pc-bg) !important; }
+html body #screen-search #search-keyboard.search-keyboard {
+  position: absolute !important;
+  left: 0 !important; top: 0 !important;
+  width: 1920px !important; height: 150px !important;
+  padding: 0 !important;
+  background: linear-gradient(180deg, #000 0%, rgba(20,20,20,.96) 100%) !important;
+  border: 0 !important; box-shadow: none !important;
+  z-index: 5 !important;
+}
+html body #screen-search #search-keyboard .kb-row,
+html body #screen-search #search-keyboard .kb-feedback,
+html body #screen-search #search-keyboard .kb-action.switch { display: none !important; }
+html body #screen-search #kb-edit-input.kb-edit {
+  position: absolute !important;
+  left: 300px !important; top: 42px !important;
+  width: 1100px !important; height: 68px !important;
+  padding: 0 24px 0 70px !important; box-sizing: border-box !important;
+  border: 1px solid rgba(255,255,255,.35) !important; border-radius: 6px !important;
+  background: rgba(0,0,0,.75) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3b3b3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 22px center / 32px 32px !important;
+  font-family: var(--pc-font) !important; font-size: 26px !important; font-weight: 500 !important;
+  color: #fff !important; text-align: left !important;
+  box-shadow: none !important; outline: 0 !important;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+html body #screen-search #kb-edit-input.kb-edit:focus,
+html body #screen-search #kb-edit-input.kb-edit.is-focused {
+  border-color: #fff !important;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.18) !important;
+}
+html body #screen-search #search-keyboard .kb-actions {
+  position: absolute !important;
+  left: 1420px !important; top: 42px !important;
+  display: flex !important; gap: 12px !important;
+  width: auto !important; height: 68px !important;
+}
+html body #screen-search #search-keyboard .kb-action {
+  position: relative !important; left: auto !important; top: auto !important;
+  width: 68px !important; height: 68px !important; margin: 0 !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+  border: 0 !important; border-radius: 6px !important;
+  background: rgba(255,255,255,.08) !important; color: #fff !important;
+  box-shadow: none !important;
+}
+html body #screen-search #search-keyboard .kb-action.go {
+  width: auto !important; padding: 0 28px !important;
+  background: var(--pc-red) !important;
+  font-size: 23px !important; font-weight: 700 !important;
+}
+html body #screen-search #search-keyboard .kb-action:hover { background: rgba(255,255,255,.18) !important; }
+html body #screen-search #search-keyboard .kb-action.go:hover { background: var(--pc-red-2) !important; }
+html body #screen-search #search-keyboard .kb-action.is-focused { box-shadow: 0 0 0 3px #fff !important; }
+html body #screen-search .pc-search-back {
+  position: absolute; left: var(--pc-pad); top: 46px;
+  height: 60px; padding: 0 18px 0 10px;
+  display: flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 6px; background: transparent;
+  color: var(--pc-text); font-family: var(--pc-font); font-size: 22px; font-weight: 600;
+  cursor: pointer;
+}
+html body #screen-search .pc-search-back:hover { background: rgba(255,255,255,.1); }
+html body #screen-search .pc-search-back svg { width: 32px; height: 32px; }
+
+html body #screen-search #search-hot.search-hot,
+html body #screen-search #search-results.search-results {
+  position: absolute !important;
+  left: 0 !important; top: 150px !important;
+  width: 1920px !important; height: 930px !important;
+  background: transparent !important;
+  overflow-y: auto !important; overflow-x: hidden !important;
+}
+html body #screen-search .search-hot-title {
+  position: absolute !important; left: var(--pc-pad) !important; top: 20px !important;
+  font-size: 29px !important; font-weight: 700 !important; color: var(--pc-text) !important;
+}
+html body #screen-search .search-hot-title::before { display: none !important; }
+html body #screen-search .search-hot-refresh,
+html body #screen-search .search-hot-total { display: none !important; }
+html body #screen-search .search-nav { left: var(--pc-pad) !important; top: 20px !important; width: 1800px !important; }
+html body #screen-search .search-suggestions { left: var(--pc-pad) !important; top: 62px !important; width: 1800px !important; }
+html body #screen-search .search-grid {
+  position: absolute !important;
+  left: var(--pc-pad) !important; top: 80px !important;
+  width: 1800px !important; height: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 34px 22px !important;
+  padding-bottom: 60px !important;
+}
+html body #screen-search #search-results .search-grid { top: 136px !important; }
+html body #screen-search .search-grid > .search-cell {
+  position: relative !important; left: auto !important; top: auto !important;
+  width: auto !important; height: auto !important; min-width: 0 !important;
+}
+html body #screen-search .search-grid .poster .p-img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
+html body #screen-search .search-grid .poster {
+  position: relative !important; left: auto !important; top: auto !important;
+  width: 100% !important; height: auto !important; aspect-ratio: 2 / 3;
+  border: 0 !important; border-radius: 6px !important;
+  transition: transform .25s ease, box-shadow .25s ease !important;
+}
+html body #screen-search .search-grid .s-name {
+  position: static !important; width: auto !important;
+  margin-top: 10px !important; text-align: left !important;
+  font-size: 19px !important; color: var(--pc-text-2) !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+}
+html body #screen-search .search-empty { left: var(--pc-pad) !important; top: 100px !important; width: 1200px !important; }
+html body #screen-search .search-empty-title { font-size: 30px !important; color: var(--pc-text) !important; }
+html body #screen-search .search-empty-hint.h2 { display: none !important; }
+
+/* =========================================================================
+   SECCIÓN COMPLETA ("Ver más")
+   ========================================================================= */
+html body #screen-section .poster { border: 0 !important; border-radius: 6px !important; }
+
+/* =========================================================================
+   AJUSTES
+   ========================================================================= */
+html body #screen-settings { background: var(--pc-bg) !important; }
+html body #screen-settings .settings-menu { background: #0d0d0d !important; border-right: 1px solid rgba(255,255,255,.06) !important; }
+
+/* =========================================================================
+   REPRODUCTOR
+   ========================================================================= */
+html body #screen-player { background: #000 !important; }
+html body #screen-player .player-stage { background: #000 !important; }
+
+/* Barra inferior estilo Netflix */
+html body #screen-player #player-vod-infobar.player-vod-infobar {
+  left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+  width: 1920px !important; height: 250px !important;
+  padding: 0 !important; margin: 0 !important;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 40%, rgba(0,0,0,.88) 100%) !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+  backdrop-filter: none !important;
+}
+html body #screen-player #vod-infobar-poster { display: none !important; }
+html body #screen-player .vod-infobar-content {
+  position: absolute !important;
+  left: 50px !important; right: 50px !important; bottom: 26px !important; top: auto !important;
+  width: auto !important; height: auto !important;
+}
+html body #screen-player .vod-seekbar-row {
+  position: relative !important; left: auto !important; top: auto !important;
+  display: flex !important; align-items: center !important; gap: 20px !important;
+  width: 100% !important; height: 40px !important;
+}
+html body #screen-player .vod-time-current {
+  order: 2; position: static !important;
+  font-family: var(--pc-font) !important; font-size: 21px !important; font-weight: 600 !important;
+  color: #fff !important; background: none !important; padding: 0 !important; min-width: 0 !important; width: auto !important;
+}
+html body #screen-player .vod-time-total::before { content: "/ "; color: var(--pc-text-3); }
+html body #screen-player .vod-time-total {
+  order: 3; position: static !important; margin-left: -12px;
+  font-family: var(--pc-font) !important; font-size: 21px !important; font-weight: 500 !important;
+  color: var(--pc-text) !important; width: auto !important; min-width: 0 !important; text-align: left;
+}
+html body #screen-player #vod-seekbar.vod-seekbar {
+  order: 1; position: relative !important; left: auto !important; top: auto !important;
+  flex: 1 1 auto !important; width: auto !important;
+  height: 6px !important; border-radius: 3px !important;
+  background: rgba(255,255,255,.28) !important;
+  cursor: pointer;
+  transition: height .12s ease;
+}
+html body #screen-player #vod-seekbar.vod-seekbar:hover,
+html body #screen-player #vod-seekbar.vod-seekbar.is-scrubbing { height: 10px !important; }
+html body #screen-player #vod-seekbar::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; bottom: -14px; }
+html body #screen-player .vod-seek-buffered { background: rgba(255,255,255,.42) !important; border-radius: 3px !important; height: 100% !important; top: 0 !important; }
+html body #screen-player .vod-seek-progress { background: var(--pc-red) !important; border-radius: 3px !important; height: 100% !important; top: 0 !important; box-shadow: none !important; }
+html body #screen-player .vod-seek-thumb {
+  width: 22px !important; height: 22px !important;
+  top: 50% !important; margin: -11px 0 0 -11px !important;
+  border: 0 !important; border-radius: 50% !important;
+  background: var(--pc-red) !important;
+  box-shadow: 0 0 0 0 rgba(229,9,20,.5) !important;
+  transform: none !important;
+}
+html body #screen-player .dpb-hover-time {
+  bottom: 26px !important; top: auto !important;
+  padding: 4px 10px !important; border-radius: 4px !important;
+  background: rgba(0,0,0,.85) !important; color: #fff !important;
+  font-size: 19px !important; font-weight: 600 !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+}
+
+html body #screen-player .vod-bottom-row {
+  position: relative !important; left: auto !important; top: auto !important;
+  display: flex !important; align-items: center !important;
+  width: 100% !important; height: 76px !important; margin-top: 14px !important;
+}
+html body #screen-player .vod-infobar-tips,
+html body #screen-player .vod-mode-badge:empty { display: none !important; }
+html body #screen-player #vod-infobar-title.vod-infobar-title {
+  position: absolute !important; left: 50% !important; top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  max-width: 640px !important; width: auto !important;
+  font-family: var(--pc-font) !important; font-size: 26px !important; font-weight: 600 !important;
+  color: #fff !important; text-align: center !important;
+  white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+  pointer-events: none;
+}
+html body #screen-player .vod-mode-badge {
+  position: absolute !important; left: 50% !important; top: -6px !important; transform: translateX(-50%) !important;
+  font-size: 15px !important; color: var(--pc-text-2) !important; background: none !important; border: 0 !important;
+}
+
+html body #screen-player #dpb-native-controls.dpb-native-controls {
+  position: static !important;
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  width: 100% !important; margin: 0 !important; padding: 0 !important;
+  background: none !important; border: 0 !important; box-shadow: none !important;
+}
+html body #screen-player .dpb-native-controls .dpb-spacer { flex: 1 1 auto; }
+html body #screen-player .dpb-native-controls .dpb-btn {
+  position: relative;
+  min-width: 64px !important; height: 64px !important;
+  padding: 0 12px !important; margin: 0 !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px;
+  border: 0 !important; border-radius: 50px !important;
+  background: transparent !important; color: #fff !important;
+  box-shadow: none !important;
+  font-family: var(--pc-font) !important; font-size: 21px !important; font-weight: 600 !important;
+  transition: transform .12s ease, background-color .12s ease !important;
+}
+html body #screen-player .dpb-native-controls .dpb-btn svg { width: 40px; height: 40px; flex: none; }
+html body #screen-player .dpb-native-controls .dpb-btn:hover { transform: scale(1.18) !important; background: transparent !important; }
+html body #screen-player .dpb-native-controls .dpb-btn:focus-visible { outline: 0 !important; box-shadow: 0 0 0 3px #fff !important; }
+html body #screen-player .dpb-native-controls .dpb-btn.is-on { color: #fff !important; }
+html body #screen-player .dpb-native-controls .dpb-btn.is-on::after {
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 6px; height: 3px; border-radius: 2px; background: var(--pc-red);
+}
+html body #screen-player .dpb-native-controls .dpb-play svg { width: 46px; height: 46px; }
+html body #screen-player .dpb-native-controls .dpb-text { font-size: 20px !important; padding: 0 16px !important; }
+html body #screen-player .dpb-native-controls .dpb-quality.is-fixed { opacity: .55; cursor: default; }
+html body #screen-player .dpb-native-controls .dpb-quality.is-fixed:hover { transform: none !important; }
+html body #screen-player .dpb-native-controls #dpb-exit { display: none !important; }
+
+/* Volumen: el deslizador aparece al pasar el mouse */
+html body #screen-player .dpb-vol-group { display: inline-flex; align-items: center; }
+html body #screen-player .dpb-vol-group .dpb-vol {
+  width: 0 !important; opacity: 0;
+  margin: 0 !important;
+  transition: width .2s ease, opacity .2s ease, margin .2s ease;
+  accent-color: var(--pc-red);
+  cursor: pointer;
+}
+html body #screen-player .dpb-vol-group:hover .dpb-vol,
+html body #screen-player .dpb-vol-group:focus-within .dpb-vol { width: 130px !important; opacity: 1; margin: 0 10px 0 2px !important; }
+
+/* Menú de velocidad */
+html body #screen-player .dpb-speed-wrap { position: relative; }
+html body #screen-player .dpb-speed-menu {
+  bottom: 76px !important; top: auto !important;
+  background: rgba(24,24,24,.97) !important;
+  border: 1px solid rgba(255,255,255,.12) !important; border-radius: 6px !important;
+  box-shadow: 0 14px 40px rgba(0,0,0,.6) !important;
+  padding: 8px !important;
+}
+html body #screen-player .dpb-speed-opt {
+  font-family: var(--pc-font) !important; font-size: 19px !important;
+  color: var(--pc-text) !important; background: transparent !important;
+  border-radius: 4px !important;
+}
+html body #screen-player .dpb-speed-opt:hover { background: rgba(255,255,255,.1) !important; }
+html body #screen-player .dpb-speed-opt.is-active { color: #fff !important; font-weight: 700 !important; box-shadow: inset 3px 0 0 var(--pc-red) !important; }
+
+/* Botón "volver" arriba a la izquierda */
+.pc-player-back {
+  position: absolute; left: 36px; top: 30px; z-index: 60;
+  width: 72px; height: 72px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 50%;
+  background: transparent; color: #fff; cursor: pointer;
+  transition: transform .12s ease, opacity .3s ease;
+}
+.pc-player-back:hover { transform: scale(1.15); }
+.pc-player-back svg { width: 48px; height: 48px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+
+/* Herramientas superiores (formato, transmitir, pantalla completa, PiP) */
+html body #screen-player .desktop-player-tools {
+  top: 34px !important; right: 40px !important;
+  gap: 6px !important;
+  background: none !important;
+}
+html body #screen-player .desktop-player-tools .desktop-tool-button {
+  height: 52px !important; padding: 0 16px !important;
+  border: 0 !important; border-radius: 6px !important;
+  background: rgba(0,0,0,.35) !important; color: #fff !important;
+  font-family: var(--pc-font) !important; font-size: 19px !important; font-weight: 600 !important;
+  box-shadow: none !important;
+  display: inline-flex !important; align-items: center !important; gap: 8px;
+}
+html body #screen-player .desktop-player-tools .desktop-tool-button svg { width: 26px; height: 26px; }
+html body #screen-player .desktop-player-tools .desktop-tool-button:hover { background: rgba(255,255,255,.16) !important; }
+
+/* Ocultar controles cuando no se mueve el mouse (como Netflix) */
+#screen-player .player-vod-infobar,
+#screen-player .desktop-player-tools,
+#screen-player .pc-player-back { transition: opacity .35s ease !important; }
+html body #screen-player.pc-idle .player-vod-infobar,
+html body #screen-player.pc-idle .player-infobar,
+html body #screen-player.pc-idle .desktop-player-tools,
+html body #screen-player.pc-idle .pc-player-back { opacity: 0 !important; pointer-events: none !important; }
+html body #screen-player.pc-idle,
+html body #screen-player.pc-idle * { cursor: none !important; }
+/* Sin barra de VOD visible (TV en vivo), el botón volver sigue disponible */
+
+/* Aviso breve en el centro (play/pausa, ±10 s, PiP) */
+.pc-osd {
+  position: absolute; left: 50%; top: 50%; z-index: 70;
+  width: 150px; height: 150px; margin: -75px 0 0 -75px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.55); color: #fff;
+  font-family: var(--pc-font); font-size: 22px; font-weight: 700;
+  opacity: 0; transform: scale(.8);
+  pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease;
+}
+.pc-osd.is-shown { opacity: 1; transform: scale(1); }
+.pc-osd svg { width: 64px; height: 64px; }
+
+/* Panel de episodios y ajustes del reproductor: oscuro y limpio */
+html body #screen-player .player-episodes,
+html body #screen-player .player-playsetting-view {
+  background: rgba(16,16,16,.97) !important;
+  border-color: rgba(255,255,255,.08) !important;
+}
+html body #screen-player .pe-hint { display: none !important; }
+
+/* Mensaje mientras se reproduce en Picture in Picture */
+.pc-pip-note {
+  position: absolute; inset: 0; z-index: 5;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: #000; color: var(--pc-text-2);
+  font-family: var(--pc-font); font-size: 26px;
+}
+.pc-pip-note svg { width: 96px; height: 96px; color: var(--pc-text-3); }
+.pc-pip-note button {
+  margin-top: 6px; height: 56px; padding: 0 26px;
+  border: 0 !important; border-radius: 6px !important; background: #fff !important; color: #000 !important;
+  font-family: var(--pc-font) !important; font-size: 22px !important; font-weight: 700 !important; cursor: pointer;
+  -webkit-text-fill-color: #000 !important; text-indent: 0 !important; line-height: 56px !important;
+}
+.pc-pip-note button:hover { background: rgba(255,255,255,.8) !important; }
+html body #screen-player.pc-in-pip .pc-pip-note { display: flex; }
+
+/* =========================================================================
+   DIÁLOGOS
+   ========================================================================= */
+html body #app .dialog-update-box,
+html body #app .dialog-playsettings-box,
+html body #app .dialog-addons-box,
+html body #app .desktop-cast-panel {
+  background: var(--pc-panel) !important;
+  border: 1px solid rgba(255,255,255,.08) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 30px 80px rgba(0,0,0,.7) !important;
+}
+html body #app .du-btn-primary, html body #app .dps-exit-btn, html body #app .da-exit-btn { background: var(--pc-red) !important; border: 0 !important; color: #fff !important; }
+html body #app #da-btn-write-url { display: none !important; }
+
+/* Barra superior del reproductor: sin botones repetidos */
+html body #screen-player #dpb-live-exit { display: none !important; }
+html body #screen-player.pc-vod-mode .dpb-live-only,
+html body #screen-player.pc-vod-mode #desktop-fullscreen,
+html body #screen-player.pc-vod-mode #pc-pip-top { display: none !important; }
+html body #screen-player #psv-sec-selection:not(:has(#psv-episodes-row *)) { display: none !important; }
+html body #screen-search .search-nav { text-align: left !important; color: var(--pc-text-3) !important; font-size: 20px !important; }
+html body #screen-search .search-suggestions .sugg-label,
+html body #screen-search .search-suggestions > span:first-child { color: var(--pc-text-2) !important; }
+
+/* =========================================================================
+   Ajustes / Mi cuenta: estilo oscuro con acento rojo (sin azul de TV)
+   ========================================================================= */
+html body #screen-settings { background: var(--pc-bg) !important; }
+html body #screen-settings .settings-menu { background: #0b0b0b !important; }
+html body #screen-settings .settings-item {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  border-radius: 6px !important; transition: background-color .15s ease;
+}
+html body #screen-settings .settings-item:hover { background: rgba(255,255,255,.06) !important; }
+html body #screen-settings .settings-item.is-focused,
+html body #screen-settings .settings-item.is-selected,
+html body #screen-settings .settings-item.is-active {
+  background: rgba(255,255,255,.1) !important;
+  box-shadow: inset 4px 0 0 var(--pc-red) !important;
+  transform: none !important;
+}
+html body #screen-settings .settings-item .settings-icon { background: rgba(255,255,255,.06) !important; color: #fff !important; }
+html body #screen-settings .settings-item.is-focused .settings-icon { background: var(--pc-red) !important; }
+html body #screen-settings .settings-item .settings-desc { color: #a3a3a3 !important; }
+html body #screen-settings .account-metric-card,
+html body #screen-settings .account-card,
+html body #screen-settings .custom-src-box,
+html body #screen-settings .history-card { background: #1f1f1f !important; border-color: rgba(255,255,255,.06) !important; }
+html body #screen-settings .account-action-btn,
+html body #screen-settings .custom-src-btn,
+html body #screen-settings .history-tab,
+html body #screen-settings .focusable.sp-btn {
+  background: rgba(109,109,110,.4) !important; border: 0 !important; box-shadow: none !important; color: #fff !important;
+}
+html body #screen-settings .account-action-btn.is-focused,
+html body #screen-settings .custom-src-btn.is-focused,
+html body #screen-settings .history-tab.is-focused,
+html body #screen-settings .history-tab.is-active {
+  background: #fff !important; color: #000 !important; transform: none !important;
+}
+html body #screen-settings .account-action-btn.is-focused svg { color: #000 !important; stroke: currentColor; }
+html body #screen-settings .history-card.is-focused { box-shadow: 0 0 0 4px #fff !important; }
+html body #screen-settings .history-progress { background: var(--pc-red) !important; }
+html body #screen-settings .account-badge.pc-hide { display: none !important; }
+html body #screen-settings .focusable.is-focused:not(.settings-item):not(.account-action-btn):not(.history-card):not(.history-tab):not(.custom-src-btn) {
+  box-shadow: 0 0 0 3px #fff !important;
+}
+html body #screen-settings .settings-right { background: var(--pc-bg) !important; }
+html body #screen-settings .account-action-btn { gap: 12px !important; }
+
+/* =========================================================================
+   Explorar todo (catálogo completo)
+   ========================================================================= */
+html body .desktop-catalog-overlay { background: var(--pc-bg) !important; }
+html body .dcat-header { background: #0b0b0b !important; border-bottom: 1px solid rgba(255,255,255,.06) !important; padding: 18px 60px !important; }
+html body .dcat-tab { background: transparent !important; border: 0 !important; color: #b3b3b3 !important; border-radius: 4px !important; font-weight: 600 !important; }
+html body .dcat-tab:hover { color: #fff !important; background: rgba(255,255,255,.08) !important; }
+html body .dcat-tab.is-active { color: #fff !important; background: transparent !important; box-shadow: inset 0 -3px 0 var(--pc-red) !important; }
+html body .dcat-select, html body .dcat-search { background: #000 !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 4px !important; color: #fff !important; }
+html body .dcat-search:focus { border-color: #fff !important; outline: 0 !important; }
+html body .dcat-close { background: transparent !important; border: 0 !important; }
+html body .dcat-close:hover { background: rgba(255,255,255,.12) !important; }
+html body .dcat-body { padding: 26px 60px 40px !important; }
+html body .dcat-grid { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 30px 10px !important; }
+html body .dcat-card {
+  background: transparent !important; border: 0 !important; border-radius: 6px !important;
+  overflow: visible !important; transition: transform .2s ease !important;
+}
+html body .dcat-poster-wrap { border-radius: 6px !important; background: #222 !important; }
+html body .dcat-card:hover, html body .dcat-card:focus-visible { transform: scale(1.06) !important; z-index: 2; }
+html body .dcat-card:hover .dcat-poster-wrap, html body .dcat-card:focus-visible .dcat-poster-wrap { box-shadow: 0 0 0 3px #fff, 0 12px 30px rgba(0,0,0,.6) !important; }
+html body .dcat-card:focus-visible { outline: 0 !important; }
+html body .dcat-badge { color: #46d369 !important; background: rgba(0,0,0,.75) !important; }
+html body .dcat-card-title { padding: 8px 2px 0 !important; font-size: 14px !important; font-weight: 600 !important; color: #e5e5e5 !important; }
+html body .dcat-page-btn { background: rgba(109,109,110,.5) !important; border: 0 !important; border-radius: 4px !important; color: #fff !important; }
+html body .dcat-page-btn:hover:not(:disabled) { background: #fff !important; color: #000 !important; }
+html body .dcat-ep-drawer { background: #181818 !important; }
+html body .dcat-ep-card:hover { background: rgba(255,255,255,.08) !important; }
+
+/* Al salir con Escape, app.js deja el reproductor en modo "mini" (pausado sobre el detalle).
+   Con el detalle nuevo esa vista previa tapa la pantalla: se oculta y el detalle queda limpio. */
+html body #screen-player.is-mini { display: none !important; }
+
+/* Botón blanco enfocado: otros CSS ponen texto blanco en .is-focused */
+html body #app .pc-btn-primary.is-focused,
+html body #app .pc-btn-primary.is-focused *,
+html body #screen-detail .detail-btn:first-child.is-focused,
+html body #screen-detail .detail-btn:first-child.is-focused * {
+  color: #000 !important; -webkit-text-fill-color: #000 !important;
+}
+html body #app .pc-btn-primary.is-focused { background: #fff !important; }
+html body #app .pc-btn-primary.is-focused svg { fill: currentColor !important; }
+
+/* Marca de LuaTV delante del tipo de título en el banner */
+.pc-hero-kicker i.pc-kicker-logo {
+  display: inline-block; width: 38px; height: 38px;
+  background: url("../images/brand/luatv-logo-512.png") center / contain no-repeat;
+}
+/* En las páginas del inicio la barra empieza debajo de la navegación superior */
+html body #home-pages .home-page::-webkit-scrollbar-track { margin-top: 112px; margin-bottom: 8px; }
+
+/* =========================================================================
+   Ajustes: paneles propios de LuaTV (Portadas e imágenes, Acerca de)
+   ========================================================================= */
+html body #screen-settings .lua-panel { padding: 40px 60px !important; box-sizing: border-box; color: #fff; overflow-y: auto; }
+.lua-panel .lua-title { font-size: 44px; font-weight: 800; letter-spacing: -.5px; margin: 0 0 12px; }
+.lua-panel .lua-sub { font-size: 22px; line-height: 1.5; color: #b3b3b3; margin: 0 0 22px; max-width: 1150px; }
+.lua-panel .lua-card {
+  background: #1f1f1f; border: 1px solid rgba(255,255,255,.06); border-radius: 10px;
+  padding: 28px 32px; margin: 0 0 24px; max-width: 1200px;
+}
+.lua-panel .lua-label { font-size: 18px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--pc-red); margin-bottom: 16px; }
+.lua-panel .lua-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+.lua-panel .lua-input {
+  flex: 1; min-width: 520px; height: 60px; padding: 0 20px; box-sizing: border-box;
+  background: #000; color: #fff; border: 2px solid rgba(255,255,255,.25); border-radius: 6px;
+  font: 600 22px/60px var(--pc-font); letter-spacing: .5px; outline: none;
+}
+.lua-panel .lua-input:focus, .lua-panel .lua-input.is-focused { border-color: #fff; }
+.lua-panel .lua-btn {
+  height: 56px; padding: 0 26px; border: 0; border-radius: 6px; cursor: pointer;
+  background: rgba(109,109,110,.45); color: #fff; font: 700 21px var(--pc-font);
+  transition: background-color .15s ease, transform .15s ease;
+}
+.lua-panel .lua-btn:hover { background: rgba(109,109,110,.7); }
+.lua-panel .lua-btn.lua-btn-primary { background: #fff !important; color: #000 !important; -webkit-text-fill-color: #000 !important; }
+.lua-panel .lua-btn.lua-btn-primary:hover { background: rgba(255,255,255,.8); }
+.lua-panel .lua-btn.lua-btn-ghost { background: transparent; border: 2px solid rgba(255,255,255,.25); }
+.lua-panel .lua-btn.is-focused { box-shadow: 0 0 0 3px #141414, 0 0 0 6px #fff; transform: scale(1.03); }
+.lua-panel .lua-status { font-size: 20px; color: #b3b3b3; min-height: 28px; }
+.lua-panel .lua-status.is-ok { color: #46d369; }
+.lua-panel .lua-status.is-error { color: #ff6b6b; }
+.lua-panel .lua-help { font-size: 18px; color: #808080; margin: 14px 0 0; line-height: 1.5; }
+.lua-panel .lua-stat { font-size: 24px; font-weight: 700; margin: 0 0 18px; }
+.lua-about-head { display: flex; align-items: center; gap: 30px; margin-bottom: 30px; }
+.lua-about-logo { width: 150px; height: 150px; object-fit: contain; }
+.lua-about-name { font-size: 64px; font-weight: 900; color: var(--pc-red); letter-spacing: -1px; }
+.lua-panel .lua-kv { display: flex; gap: 24px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 21px; }
+.lua-panel .lua-kv:last-child { border-bottom: 0; }
+.lua-panel .lua-kv span { width: 220px; flex: none; color: #808080; }
+.lua-panel .lua-kv b { font-weight: 600; color: #e5e5e5; }
+
+/* =========================================================================
+   Ajustes: paneles de opciones (Reproducción, Control parental, Pantalla…)
+   El diseño original posiciona todo en absoluto para TV; acá pasa a flujo.
+   ========================================================================= */
+html body #screen-settings .settings-panel.is-active:has(.pb-row),
+html body #screen-settings .settings-panel.is-active:has(.sp-switch) {
+  padding: 40px 60px 60px !important; box-sizing: border-box !important;
+  overflow-y: auto !important; overflow-x: hidden !important;
+}
+html body #screen-settings .settings-panel:has(.pb-row) > *,
+html body #screen-settings .settings-panel:has(.sp-switch) > * {
+  position: relative !important; left: auto !important; top: auto !important;
+  right: auto !important; bottom: auto !important;
+}
+html body #screen-settings .settings-panel .sp-title {
+  font-size: 44px !important; line-height: 1.15 !important; font-weight: 800 !important;
+  letter-spacing: -.5px !important; margin: 0 0 10px !important; height: auto !important; width: auto !important;
+}
+html body #screen-settings .settings-panel .sp-global-note,
+html body #screen-settings .settings-panel .sp-note {
+  font-size: 21px !important; line-height: 1.5 !important; color: #b3b3b3 !important;
+  margin: 0 0 18px !important; height: auto !important; width: auto !important; max-width: 1150px;
+}
+html body #screen-settings .settings-panel .sp-hr {
+  width: 100% !important; max-width: 1300px; height: 1px !important;
+  background: rgba(255,255,255,.08) !important; margin: 18px 0 !important;
+}
+html body #screen-settings .settings-panel .sp-subtitle-h {
+  display: inline-flex !important; align-items: center; font-size: 30px !important; font-weight: 800 !important;
+  height: 60px !important; line-height: 60px !important; margin: 6px 24px 6px 0 !important; width: auto !important;
+}
+html body #screen-settings .settings-panel .sp-switch { display: inline-flex !important; vertical-align: middle; margin: 0 !important; }
+html body #screen-settings .settings-panel .pb-row {
+  display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 12px !important;
+  height: auto !important; width: auto !important; min-height: 64px; margin: 0 0 14px !important; padding: 0 !important;
+}
+html body #screen-settings .settings-panel .pb-label {
+  position: static !important; width: 300px !important; flex: none !important; height: auto !important;
+  font-size: 23px !important; line-height: 1.3 !important; color: #e5e5e5 !important; font-weight: 600 !important;
+}
+html body #screen-settings .settings-panel .pb-opt {
+  position: static !important; margin: 0 !important; width: auto !important; min-width: 0 !important; flex: 0 0 auto !important;
+  height: 54px !important; padding: 0 26px !important; box-sizing: border-box !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 10px;
+  border-radius: 27px !important; border: 2px solid rgba(255,255,255,.18) !important;
+  background: transparent !important; color: #e5e5e5 !important; box-shadow: none !important;
+  font-size: 21px !important; font-weight: 600 !important; white-space: nowrap !important;
+  transition: background-color .15s ease, border-color .15s ease, transform .15s ease !important;
+}
+html body #screen-settings .settings-panel .pb-opt:hover { border-color: rgba(255,255,255,.5) !important; background: rgba(255,255,255,.06) !important; }
+html body #screen-settings .settings-panel .pb-opt .radio { display: none !important; }
+html body #screen-settings .settings-panel .pb-opt span { position: static !important; width: auto !important; line-height: 1 !important; }
+html body #screen-settings .settings-panel .pb-opt.is-checked {
+  background: #fff !important; border-color: #fff !important; color: #000 !important;
+}
+html body #screen-settings .settings-panel .pb-opt.is-checked span:not([style*="background"]) { color: #000 !important; }
+html body #screen-settings .settings-panel .pb-opt.is-checked::before {
+  content: ""; width: 18px; height: 18px; flex: none;
+  background: currentColor;
+  -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>') center / contain no-repeat;
+}
+html body #screen-settings .settings-panel .pb-opt.is-focused {
+  box-shadow: 0 0 0 3px #141414, 0 0 0 6px #fff !important; transform: scale(1.04) !important;
+}
+html body #screen-settings .settings-right .settings-panel { background: transparent !important; }
+html body #screen-settings .settings-panel .pb-opt span[style*="background"] { padding: 6px 10px !important; border-radius: 4px; line-height: 1 !important; }
+
+/* Pantalla y rendimiento: perfiles gráficos con el tema oscuro/rojo */
+html body #screen-settings .gpu-prof-box {
+  background: #1f1f1f !important; border: 1px solid rgba(255,255,255,.06) !important; border-radius: 10px !important;
+  box-shadow: none !important; padding: 28px 32px !important; margin-top: 20px !important; max-width: 1300px;
+}
+html body #screen-settings .gpu-prof-title { font-size: 28px !important; font-weight: 800 !important; color: #fff !important; }
+html body #screen-settings .gpu-prof-sub { font-size: 19px !important; line-height: 1.5 !important; color: #b3b3b3 !important; }
+html body #screen-settings .gpu-prof-grid { gap: 14px !important; }
+html body #screen-settings .gpu-prof-card {
+  background: #141414 !important; border: 2px solid rgba(255,255,255,.1) !important; border-radius: 8px !important;
+  box-shadow: none !important; padding: 18px 20px !important; cursor: pointer; text-align: left;
+}
+html body #screen-settings .gpu-prof-card:hover { border-color: rgba(255,255,255,.4) !important; }
+html body #screen-settings .gpu-prof-card.is-selected { border-color: var(--pc-red) !important; background: rgba(229,9,20,.08) !important; }
+html body #screen-settings .gpu-prof-card.is-focused { box-shadow: 0 0 0 3px #1f1f1f, 0 0 0 6px #fff !important; }
+html body #screen-settings .gpu-prof-card-name { font-size: 21px !important; color: #fff !important; }
+html body #screen-settings .gpu-prof-card-desc { font-size: 17px !important; line-height: 1.45 !important; color: #a3a3a3 !important; }
+html body #screen-settings .gpu-prof-badge { background: var(--pc-red) !important; color: #fff !important; border-radius: 4px !important; }
+html body #screen-settings .gpu-prof-status { color: #b3b3b3 !important; font-size: 18px !important; }
+html body #screen-settings .gpu-prof-relaunch { background: #fff !important; color: #000 !important; border: 0 !important; border-radius: 6px !important; font-weight: 700 !important; }
+
+/* Control parental: en flujo y con aire */
+html body #screen-settings .settings-panel.is-active:has(.pl-title) { padding: 40px 60px !important; box-sizing: border-box !important; }
+html body #screen-settings .settings-panel:has(.pl-title) > * { position: relative !important; left: auto !important; top: auto !important; width: auto !important; height: auto !important; }
+html body #screen-settings .pl-title { font-size: 44px !important; font-weight: 800 !important; line-height: 1.15 !important; margin: 0 0 10px !important; }
+html body #screen-settings .pl-tip { font-size: 21px !important; line-height: 1.5 !important; color: #b3b3b3 !important; margin: 0 0 30px !important; }
+html body #screen-settings .pl-label { font-size: 26px !important; font-weight: 700 !important; margin: 0 0 14px !important; }
+html body #screen-settings .pl-note { font-size: 20px !important; margin: 16px 0 0 !important; }
+html body #screen-settings .account-action-btn.is-focused,
+html body #screen-settings .account-action-btn.is-focused * { color: #000 !important; -webkit-text-fill-color: #000 !important; }
+/* Fuentes y listas: sin la tarjeta publicitaria, en flujo */
+html body #screen-settings .addons-panel > .account-card { display: none !important; }
+html body #screen-settings .addons-panel .custom-src-box { max-width: 1300px; }
+html body #screen-settings .addons-panel .account-action-btn { padding: 0 28px !important; width: auto !important; }
+.lua-panel .lua-btn { color: #fff !important; -webkit-text-fill-color: currentColor !important; }
+
+/* Diagnóstico de red: en flujo */
+html body #screen-settings .settings-panel.is-active:has(.dg-note) { padding: 40px 60px !important; box-sizing: border-box !important; overflow-y: auto !important; }
+html body #screen-settings .settings-panel:has(.dg-note) > * { position: relative !important; left: auto !important; top: auto !important; }
+html body #screen-settings .settings-panel .dg-note { font-size: 21px !important; line-height: 1.5 !important; color: #b3b3b3 !important; height: auto !important; width: auto !important; max-width: 1300px; margin: 0 0 10px !important; }
+html body #screen-settings .settings-panel .dg-btn {
+  display: inline-flex !important; align-items: center; justify-content: center; vertical-align: top;
+  width: auto !important; height: 56px !important; line-height: 56px !important; padding: 0 26px !important; margin: 0 12px 18px 0 !important;
+  border-radius: 6px !important; font-size: 21px !important; font-weight: 700 !important;
+  background: rgba(109,109,110,.45) !important; color: #fff !important; box-shadow: none !important; border: 0 !important;
+}
+html body #screen-settings .settings-panel .dg-btn:first-of-type { background: #fff !important; color: #000 !important; }
+html body #screen-settings .settings-panel .dg-btn.is-focused { box-shadow: 0 0 0 3px #141414, 0 0 0 6px #fff !important; }
+html body #screen-settings .settings-panel .dg-summary,
+html body #screen-settings .settings-panel .dg-head,
+html body #screen-settings .settings-panel .dg-list,
+html body #screen-settings .settings-panel .dg-env,
+html body #screen-settings .settings-panel .dg-foot { width: auto !important; max-width: 1380px; margin: 0 0 14px !important; }
+html body #screen-settings .settings-panel .dg-foot { font-size: 18px !important; color: #808080 !important; height: auto !important; }
+html body #screen-settings .settings-panel.is-active .dg-note { left: 0 !important; }
+
+/* Botón "Reparar video" activo (codificador H.264) */
+html body #screen-player .desktop-player-tools #desktop-fix-video.is-on { background: rgba(229,9,20,.75) !important; }
+html body #screen-player .desktop-player-tools #desktop-fix-video.is-on:hover { background: rgba(229,9,20,.95) !important; }

@@ -1,0 +1,24 @@
+LUATV PARA WINDOWS
+
+Adaptacion nativa para Windows (basada en Xuper Port webOS v3.1.96) (sin celular ni emuladores).
+Incluye:
+- Catalogo principal Xuper v3.1.96 + respaldo automatico MovieZone + canales TvPlus
+- Reproductor nativo HLS.js + MPEG-TS + Modo Fluido con FFmpeg
+- Controles de PC (mouse, teclado, F11 pantalla completa, transmision DLNA)
+- Puertos propios: API 127.0.0.1:8915, Relay 127.0.0.1:8795
+
+COMO USARLO
+Ejecuta "INICIAR LUATV.bat" (o data\LuaTV.exe).
+
+CAMBIOS DE ESTA COPIA
+- Verificacion de certificados HTTPS reactivada en todas las conexiones.
+  Si algo deja de cargar, ver la opcion XUPER_INSECURE_TLS en el .bat.
+- La API local (127.0.0.1:8915) exige un token secreto por sesion: ninguna pagina web
+  abierta en el navegador puede usarla ni cambiar el proxy de la app.
+- Eliminado devmode.js (enviaba datos a lg.pirate.vodka), el instalador de
+  actualizaciones para TV LG y el bloqueo de process.exit.
+- "Actualizar ahora" abre la pagina del release en el navegador. OJO: instalar una
+  version nueva del autor original reemplaza estos cambios.
+- Interfaz para PC: menu lateral fijo que ya no tapa el contenido, tooltips en los
+  botones, buscador que acepta el teclado directo, Ctrl+F o / para buscar,
+  boton "atras" del mouse para volver y F1 para ver todos los atajos.

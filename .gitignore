@@ -1,0 +1,21 @@
+# Runtime de Electron 45.3.2 (binarios pesados; ver "Armar la app" en README.md).
+# Solo se versiona el código de la app en data/resources/app.
+/data/*
+!/data/resources/
+/data/resources/*
+!/data/resources/app/
+
+# Dependencias: se instalan con "npm install" dentro de data/resources/app
+node_modules/
+
+# Respaldos locales
+/_respaldo/
+
+# Varios
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/settings.local.json
+.env

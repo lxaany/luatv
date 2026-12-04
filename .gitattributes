@@ -1,0 +1,3 @@
+# Guardar los archivos tal cual (sin convertir finales de línea).
+# ui/index.html y los .bat usan CRLF a propósito.
+* -text

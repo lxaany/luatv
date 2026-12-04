@@ -1,0 +1,21 @@
+"use strict";
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("xuperDesktopInfo", Object.freeze({
+  platform: "windows",
+  appVersion: "3.1.96",
+  baseXuperVersion: "3.1.96",
+  discoverDlnaDevices: () => ipcRenderer.invoke("xuper:dlna:discover"),
+  castToDlnaDevice: payload => ipcRenderer.invoke("xuper:dlna:cast", payload),
+  stopDlnaCasting: () => ipcRenderer.invoke("xuper:dlna:stop"),
+  toggleFullscreen: () => ipcRenderer.invoke("xuper:window:toggle-fullscreen"),
+  getFullscreenState: () => ipcRenderer.invoke("xuper:window:is-fullscreen"),
+  getWindowInfo: () => ipcRenderer.invoke("xuper:window:get-info"),
+  setWindowSize: payload => ipcRenderer.invoke("xuper:window:set-size", payload),
+  maximizeWindow: () => ipcRenderer.invoke("xuper:window:maximize"),
+  getVideoProfile: () => ipcRenderer.invoke("xuper:video-profile:get"),
+  setVideoProfile: payload => ipcRenderer.invoke("xuper:video-profile:set", payload),
+  relaunchApp: () => ipcRenderer.invoke("xuper:app:relaunch"),
+  getImageCacheStats: () => ipcRenderer.invoke("luatv:image-cache:stats"),
+  clearImageCache: () => ipcRenderer.invoke("luatv:image-cache:clear")
+}));
