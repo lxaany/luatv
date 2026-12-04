@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
 const http = require("node:http");
+const net = require("node:net");
 const IS_WIN = process.platform === "win32";
 // Ícono de la ventana y la bandeja: .ico en Windows, PNG en Linux.
 const APP_ICON = IS_WIN ? path.join(__dirname, "build", "icon.ico") : path.join(__dirname, "ui", "images", "brand", "luatv-icon-256.png");
@@ -165,6 +166,55 @@ else {
   process.on("uncaughtException", err => log("uncaughtException", err));
   process.on("unhandledRejection", err => log("unhandledRejection", err));
 
+  // Si otro programa (por ejemplo la app original de XuperTV) ya ocupa el puerto de la API,
+  // se busca uno libre en vez de fallar. La UI lo recibe por el preload.
+  function portIsFree(port) {
+    return new Promise(resolve => {
+      const srv = net.createServer();
+      srv.once("error", () => resolve(false));
+      srv.once("listening", () => srv.close(() => resolve(true)));
+      srv.listen(port, "127.0.0.1");
+    });
+  }
+  async function pickPort(preferred, avoid) {
+    for (let p = preferred; p < preferred + 40; p++) {
+      if (avoid.includes(p)) continue;
+      if (await portIsFree(p)) return p;
+    }
+    return 0;
+  }
+  async function chooseServicePorts() {
+    const wanted = Number(process.env.XUPER_SERVICE_PORT) || 8915;
+    const port = await pickPort(wanted, []);
+    if (!port) throw new Error("No hay ningún puerto libre entre " + wanted + " y " + (wanted + 39) + " para el servicio local.");
+    if (port !== wanted) log("puerto " + wanted + " ocupado; se usa " + port);
+    process.env.XUPER_SERVICE_PORT = String(port);
+    const relayWanted = Number(process.env.XUPER_RELAY_PORT) || 8795;
+    const relay = await pickPort(relayWanted, [port]);
+    if (relay && relay !== relayWanted) {
+      // El relay de ffmpeg tiene el puerto fijo en partes de la UI: solo se avisa en el log.
+      log("puerto del relay " + relayWanted + " ocupado; el Modo Fluido puede no funcionar");
+    }
+  }
+  function startupErrorText(err) {
+    const msg = String(err && err.message || err);
+    if (err && (err.code === "MODULE_NOT_FOUND" || err.code === "ENOENT") || /Cannot find module|no such file/i.test(msg)) {
+      return {
+        message: "Faltan archivos de LuaTV.",
+        detail: "Vuelve a descomprimir el zip completo en una carpeta (no ejecutes LuaTV desde dentro del zip) " +
+          "y revisa que el antivirus no haya borrado archivos.\n\nDetalle: " + msg + "\nLog: " + logPath
+      };
+    }
+    if (/puerto/i.test(msg)) {
+      return {
+        message: msg,
+        detail: "Cierra otras copias de LuaTV o XuperTV (también desde la bandeja del sistema, al lado del reloj) " +
+          "y vuelve a abrir LuaTV.\nLog: " + logPath
+      };
+    }
+    return { message: msg, detail: "Log: " + logPath };
+  }
+
   function waitForService(timeoutMs) {
     const started = Date.now();
     return new Promise((resolve, reject) => {
@@ -211,6 +261,7 @@ else {
       icon: APP_ICON,
       webPreferences: {
         preload: path.join(__dirname, "preload.js"),
+        additionalArguments: ["--luatv-service-port=" + process.env.XUPER_SERVICE_PORT],
         nodeIntegration: false,
         contextIsolation: true,
         sandbox: true,
@@ -431,6 +482,7 @@ else {
         return { ok: true };
       });
 
+      await chooseServicePorts();
       installApiTokenHeader();
       try { imageCache.install(userDataDir); } catch (err) { log("image-cache", err); }
       desktopService = require("./service/index.js");
@@ -440,11 +492,12 @@ else {
       createTray();
     } catch (err) {
       log("startup", err);
+      const txt = startupErrorText(err);
       await dialog.showMessageBox({
         type: "error",
         title: "LuaTV no pudo iniciar",
-        message: err.message || String(err),
-        detail: "Comprueba que el puerto 8915 no esté ocupado. Log: " + logPath,
+        message: txt.message,
+        detail: txt.detail,
         buttons: ["Cerrar"]
       });
       app.quit();

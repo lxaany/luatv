@@ -1,8 +1,11 @@
 "use strict";
 const { contextBridge, ipcRenderer } = require("electron");
+const portArg = (process.argv || []).find(a => /^--luatv-service-port=\d+$/.test(a));
+const servicePort = portArg ? Number(portArg.split("=")[1]) : 8915;
 
 contextBridge.exposeInMainWorld("xuperDesktopInfo", Object.freeze({
   platform: process.platform === "win32" ? "windows" : process.platform,
+  servicePort,
   appVersion: "3.1.96",
   baseXuperVersion: "3.1.96",
   discoverDlnaDevices: () => ipcRenderer.invoke("xuper:dlna:discover"),
