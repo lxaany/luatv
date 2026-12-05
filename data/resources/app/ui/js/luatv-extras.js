@@ -203,14 +203,41 @@
      ===================================================================== */
   var TR = "luatv.trailers";
   function trCfg() { return Object.assign({ on: true, sound: false, delay: 6 }, K.get(TR, {})); }
-  var trTimer = null, trFrame = null, trHero = null, trItem = null, trSeq = 0, trPending = false;
+  var trTimer = null, trFrame = null, trHero = null, trItem = null, trSeq = 0, trPending = false, trWatch = null;
   function stopTrailer() {
     clearTimeout(trTimer); trTimer = null;
+    clearTimeout(trWatch); trWatch = null;
     trSeq++; trPending = false;
     if (trFrame) { trFrame.remove(); trFrame = null; }
-    if (trHero) { trHero.classList.remove("lua-trailer-on", "lua-trailer-ready", "lua-trailer-wait"); var c = trHero.querySelector(".lua-trailer-ctl"); if (c) c.remove(); }
+    // en todos los banners (no solo el último): si uno quedaba con "lua-trailer-wait" no volvía a rotar
+    Array.prototype.forEach.call(document.querySelectorAll(".pc-hero"), function (h) {
+      h.classList.remove("lua-trailer-on", "lua-trailer-ready", "lua-trailer-wait");
+      var c = h.querySelector(".lua-trailer-ctl"); if (c) c.remove();
+    });
     trItem = null;
   }
+  /** El tráiler terminó o no se pudo ver: se cierra y el banner sigue con el próximo título. */
+  function trailerDone(advance) {
+    var h = trHero;
+    stopTrailer();
+    if (advance && h && h._hero && h._hero.next && heroVisible(h)) h._hero.next();
+  }
+  // Mensajes del reproductor de YouTube (enablejsapi): estado 1 = reproduciendo, 0 = terminó
+  window.addEventListener("message", function (ev) {
+    if (!trFrame || ev.source !== trFrame.contentWindow) return;
+    if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(ev.origin)) return;
+    var d; try { d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (_) { return; }
+    if (!d) return;
+    trFrame._luaGotMsg = true;
+    var st = d.event === "onStateChange" ? d.info : (d.event === "infoDelivery" && d.info && d.info.playerState != null ? d.info.playerState : null);
+    if (d.event === "onError") { if (trFrame._luaNext) trFrame._luaNext(); return; }
+    if (st === 1 && trHero && !trHero.classList.contains("lua-trailer-ready")) {
+      // ya se ve el video: se muestra (la interfaz de YouTube se va en ~1 s)
+      var f0 = trFrame;
+      setTimeout(function () { if (trFrame === f0 && trHero) trHero.classList.add("lua-trailer-ready"); }, 900);
+    }
+    if (st === 0) trailerDone(true);
+  });
   function heroVisible(h) {
     if (!h || !h.isConnected) return false;
     var home = document.getElementById("screen-home");
@@ -226,16 +253,20 @@
     // mientras espera, el banner no rota (si rotara antes del retraso nunca habría tráiler)
     h.classList.add("lua-trailer-wait");
     var seq = trSeq;
+    // se busca ya (TMDB puede tardar varios segundos) y se muestra al cumplirse el retraso
+    var keyP = window.LuaArt.details ? window.LuaArt.details(item).then(function (d) { return (d && d.trailers) || []; })
+      : window.LuaArt.trailerFor(item).then(function (k) { return k ? [k] : []; });
+    keyP.catch(function () {});
     trTimer = setTimeout(function () {
       trTimer = null;
-      if (!heroVisible(h) || mini) { h.classList.remove("lua-trailer-wait"); return; }
+      if (!heroVisible(h)) { h.classList.remove("lua-trailer-wait"); return; }
       trPending = true;
-      window.LuaArt.trailerFor(item).then(function (key) {
-        if (seq !== trSeq) return; // se canceló o se programó otro mientras tanto
+      keyP.then(function (keys) {
+        if (seq !== trSeq) { if (trHero !== h) h.classList.remove("lua-trailer-wait"); return; } // se canceló o se programó otro
         trPending = false;
         h.classList.remove("lua-trailer-wait");
-        if (!key || !heroVisible(h) || trHero !== h || !h._hero || h._hero.items[h._hero.index].item !== item) return;
-        playTrailer(h, item, key);
+        if (!keys || !keys.length || !heroVisible(h) || trHero !== h || !h._hero || h._hero.items[h._hero.index].item !== item) return;
+        playTrailer(h, item, keys, 0);
       }, function () { if (seq === trSeq) { trPending = false; h.classList.remove("lua-trailer-wait"); } });
     }, Math.max(2, cfg.delay) * 1000);
   }
@@ -247,16 +278,29 @@
       w.postMessage(JSON.stringify({ event: "command", func: func, args: args || [], id: 1, channel: "widget" }), "*");
     } catch (_) {}
   }
-  function playTrailer(h, item, key) {
+  function playTrailer(h, item, keys, ki) {
     var cfg = trCfg();
+    var key = keys[ki];
     trItem = item;
     var f = el("iframe", "lua-trailer");
+    // si YouTube no deja ver este video (bloqueado para insertar, borrado…) se prueba el siguiente
+    f._luaNext = function () {
+      if (trFrame !== f) return;
+      var hh = trHero;
+      stopTrailer();
+      if (keys[ki + 1] && hh && heroVisible(hh)) { trHero = hh; playTrailer(hh, item, keys, ki + 1); }
+      else if (hh && hh._hero) hh._hero.nextAt = Date.now() + 2500; // sin tráiler: el banner sigue rotando
+    };
+    // si en 15 s no empezó a reproducirse, se da por perdido; y ninguno dura más de 4 min
+    clearTimeout(trWatch);
+    trWatch = setTimeout(function () { if (trFrame === f && f._luaGotMsg && !h.classList.contains("lua-trailer-ready")) f._luaNext(); }, 15000);
+    setTimeout(function () { if (trFrame === f) trailerDone(true); }, 240000);
     f.setAttribute("allow", "autoplay; encrypted-media");
     f.setAttribute("tabindex", "-1");
     f.setAttribute("aria-hidden", "true");
     f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
     f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(key) +
-      "?autoplay=1&mute=" + (cfg.sound ? 0 : 1) + "&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=" + encodeURIComponent(key) + "&enablejsapi=1";
+      "?autoplay=1&mute=" + (cfg.sound ? 0 : 1) + "&controls=0&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&enablejsapi=1";
     var bgs = h.querySelectorAll(".pc-hero-bg");
     var after = bgs[bgs.length - 1];
     after.parentNode.insertBefore(f, after.nextSibling);
@@ -268,11 +312,14 @@
       [0, 300, 800, 1500, 2500, 4000].forEach(function (ms) {
         setTimeout(function () { if (trFrame !== f) return; if (muted) ytCmd(f, "mute"); else ytCmd(f, "setVolume", [trVol]); }, ms);
       });
-      // dar tiempo a que arranque el video y desaparezca la interfaz de YouTube
-      setTimeout(function () { if (trFrame === f) h.classList.add("lua-trailer-ready"); }, 2200);
+      // "listening" otra vez por si el reproductor tardó en estar listo (así manda su estado)
+      [1000, 3000, 6000].forEach(function (ms) { setTimeout(function () { if (trFrame === f) ytCmd(f, "getPlayerState"); }, ms); });
+      // si el reproductor no manda su estado, se muestra igual a los 3 s (como antes)
+      setTimeout(function () { if (trFrame === f && !f._luaGotMsg) h.classList.add("lua-trailer-ready"); }, 3000);
     });
     var ctl = el("div", "lua-trailer-ctl");
-    var muted = !cfg.sound;
+    // con el mini reproductor de la TV en vivo sonando, el tráiler arranca siempre en silencio
+    var muted = !cfg.sound || !!mini;
     // Volumen propio del tráiler (empieza silenciado salvo que se elija lo contrario en Ajustes)
     var trVol = Math.round(((window.LuaVolume && window.LuaVolume.get().volume) || 1) * 100) || 100;
     var snd = el("div", "lua-vol lua-vol-trailer");
@@ -323,7 +370,7 @@
   setInterval(function () {
     if (trFrame && !heroVisible(trHero)) { stopTrailer(); return; }
     // Banner visible sin tráiler ni espera en curso (p. ej. al volver al inicio): programarlo
-    if (trFrame || trTimer || trPending || mini) return;
+    if (trFrame || trTimer || trPending) return;
     var h = document.querySelector("#home-pages > .home-page.is-current .pc-hero");
     if (!h || !h._hero) return;
     if (!heroVisible(h)) { h._luaTried = null; return; }

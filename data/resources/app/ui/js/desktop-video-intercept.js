@@ -126,6 +126,12 @@
           window.__xtFixVideoActive = false;
           window.__xtFixBase = "";
         }
+        // LuaTV: HEVC que se recodifica de todos modos → H.264 desde el primer pedido
+        if (!window.__xtFixVideoActive && str && /^http:\/\/127\.0\.0\.1:8795\/s\//i.test(str) &&
+            window.__xtFixUserOff !== str.split("?")[0] && typeof window.__luaNeedsH264 === "function" && window.__luaNeedsH264()) {
+          window.__xtFixVideoActive = true;
+          window.__xtFixBase = str.split("?")[0];
+        }
         if (window.__xtFixVideoActive && str && /^http:\/\/127\.0\.0\.1:8795\/s\//i.test(str) && !/[?&]h264=1(?:&|$)/i.test(str)) {
           str += (str.indexOf("?") >= 0 ? "&" : "?") + "h264=1";
         }

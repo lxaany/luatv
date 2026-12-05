@@ -27,7 +27,7 @@ var http = require("http"),
     keepAliveMsecs: 20e3,
     rejectUnauthorized: process.env.XUPER_INSECURE_TLS!=="1",
   }),
-  activeToken = null,
+  activeTokens = { live: null, vod: null },
   activeUpstreams = [],
   TS_PACKET_BYTES = 188,
   HLS_SEGMENT_SECONDS = 10,
@@ -69,7 +69,14 @@ function destroyConnection(e) {
     ((e.upstream = null), (e.res = null), (e.req = null));
   }
 }
-function killActiveStreams() {
+function killActiveStreams(keep) {
+  if ("function" == typeof keep) {
+    var rest = [];
+    for (var i = 0; i < activeUpstreams.length; i++)
+      keep(activeUpstreams[i]) ? rest.push(activeUpstreams[i]) : destroyConnection(activeUpstreams[i]);
+    activeUpstreams = rest;
+    return;
+  }
   for (; activeUpstreams.length > 0;) {
     destroyConnection(activeUpstreams.shift());
   }
@@ -133,6 +140,10 @@ function add(e, t, r, n, o, live, is247) {
     };
   remember(s, a);
   var i = urlmod.parse(e || "");
+  /* El CDN de VOD (CacheFly) presenta un certificado de *.cachefly.net: con la
+     verificación TLS activa el primer pedido fallaba dos veces (~0,6 s perdidos
+     en cada reproducción) antes de pasar al SNI camuflado. Se usa desde el inicio. */
+  !live && isCacheFlyHost(i.hostname, a.resolvedIp) && (a._maskSni = !0);
   if (i.hostname && !dnsx.isIpv4(i.hostname) && !a.resolvedIp) {
     var l = dnsx.cached(i.hostname);
     (l &&
@@ -145,9 +156,54 @@ function add(e, t, r, n, o, live, is247) {
           t.ips &&
           t.ips.length &&
           (a.resolvedIp = dnsx.dial(i.hostname, t.ips));
+        live || warmSockets(a);
       }));
   }
+  live || warmSockets(a);
+  live || dropOtherBlocks(a);
+  live || -1 !== String(e || "").indexOf(".m3u8") || loadTail(a);
   return s;
+}
+/* Conexiones de reserva para VOD. El CDN está lejos (~160 ms de ida y vuelta):
+   una conexión nueva (TCP + TLS + pedido) tarda ~450 ms y una ya abierta ~160 ms.
+   ffmpeg corta la descarga en cada salto (con -ss hace 10-13 pedidos con Range
+   antes del primer cuadro) y eso destruye el socket, así que cada pedido pagaba
+   la conexión completa. Se mantienen sockets abiertos en el pool del agente con
+   pedidos mínimos (bytes=0-0); se rellenan cuando el pool queda vacío. */
+var WARM_SOCKETS = 4;
+function warmSockets(e) {
+  if (!e || e.isLive || e._warming || !/^https?:\/\//i.test(e.url || "")) return;
+  if (Date.now() - (e.lastUse || e.at || 0) > 120e3) return;
+  var m = mediaRequest(e, "GET", { Range: "bytes=0-0" }),
+    ag = m.options.agent;
+  if (ag !== httpsAgent && ag !== httpAgent) return;
+  if (!dnsx.isIpv4(m.options.hostname)) return;
+  var free = (ag.freeSockets && ag.freeSockets[ag.getName(m.options)]) || [];
+  if (free.length > 0) return;
+  e._warming = WARM_SOCKETS;
+  for (var k = 0; k < WARM_SOCKETS; k++)
+    (function () {
+      var done = !1,
+        fin = function () {
+          done || ((done = !0), e._warming--);
+        },
+        q;
+      try {
+        q = (m.secure ? https : http).request(m.options, function (res) {
+          (res.on("end", fin), res.on("error", fin), res.on("close", fin), res.resume());
+        });
+      } catch (x) {
+        return fin();
+      }
+      (q.setTimeout(8e3, function () {
+        try {
+          q.destroy();
+        } catch (x) {}
+      }),
+        q.on("error", fin),
+        q.on("close", fin),
+        q.end());
+    })();
 }
 function addSubtitle(e) {
   var t = crypto.randomBytes(12).toString("hex");
@@ -334,6 +390,473 @@ function readRange(e, t, r, n) {
       a.end());
   });
 }
+/* Cola del archivo en memoria. Con -ss sobre MPEG-TS por HTTP, ffmpeg busca el
+   último timestamp en cada salto: retrocede desde el final duplicando el paso y
+   después avanza paquete por paquete, con un pedido nuevo cada pocos KB. Son
+   ~20 pedidos (~4 s con el CDN a 160 ms) dentro del último MB, idénticos en cada
+   salto. Se baja una vez el último tramo y esos pedidos se responden de acá. */
+var TAIL_BYTES = 2 * 1024 * 1024;
+function loadTail(e) {
+  if (e.tail || e.tailWaiting || (e.tailFailedAt && Date.now() - e.tailFailedAt < 60e3)) return;
+  e.tailWaiting = !0;
+  var fin = function (err, val) {
+    ((e.tailWaiting = !1), err ? (e.tailFailedAt = Date.now()) : (e.tail = val));
+    // con la cola lista se prepara el localizador de saltos (PTS inicial y duración)
+    err || ensureLocInfo(e, function () {});
+  };
+  /* Rango de sufijo: trae la cola y el tamaño del archivo en un solo pedido. */
+  resolveHostIp(e, function (ip) {
+    var m = mediaRequest(e, "GET", { Range: "bytes=-" + TAIL_BYTES }, ip),
+      q = (m.secure ? https : http).request(m.options, function (o) {
+        var cr = /^bytes (\d+)-(\d+)\/(\d+)\s*$/.exec(String(o.headers["content-range"] || "").trim());
+        if (206 !== o.statusCode || !cr) return (o.resume(), fin(new Error("sin rango de sufijo")));
+        var from = parseInt(cr[1], 10),
+          size = parseInt(cr[3], 10),
+          chunks = [];
+        size > 0 && !(e.contentLength > 0) && (e.contentLength = size);
+        o.on("data", function (d) {
+          chunks.push(d);
+        });
+        o.on("end", function () {
+          var buf = Buffer.concat(chunks);
+          if (!(size > 8 * TAIL_BYTES) || buf.length !== size - from) return fin(new Error("cola incompleta"));
+          fin(null, { start: from, size: size, buf: buf });
+        });
+        o.on("error", fin);
+      });
+    q.setTimeout(2e4, function () {
+      try {
+        q.destroy(new Error("timeout"));
+      } catch (x) {}
+    });
+    q.on("error", fin);
+    q.end();
+  });
+}
+function serveFromTail(e, t, r) {
+  var c = r.tail;
+  if (!c || "GET" !== e.method) return !1;
+  var m = /^bytes=(\d+)-(\d*)$/.exec(String(e.headers.range || "").trim());
+  if (!m) return !1;
+  var from = parseInt(m[1], 10),
+    to = m[2] ? Math.min(parseInt(m[2], 10), c.size - 1) : c.size - 1;
+  if (from < c.start || from >= c.size || to < from) return !1;
+  var part = c.buf.subarray(from - c.start, to - c.start + 1);
+  try {
+    (t.writeHead(206, {
+      "Content-Type": "video/mp2t",
+      "Content-Length": part.length,
+      "Content-Range": "bytes " + from + "-" + to + "/" + c.size,
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "no-cache",
+      "Access-Control-Allow-Origin": "*",
+    }),
+      t.end(part));
+  } catch (x) {}
+  return !0;
+}
+/* Caché de bloques para los saltos. Al buscar con -ss, ffmpeg hace una búsqueda
+   binaria con pedidos con Range y a veces degenera: ~40 pedidos que retroceden de a
+   188 bytes alrededor del mismo punto (~0,2 s cada uno, saltos de ~10 s). Cada
+   pedido nuevo se baja desde el múltiplo de 64 KB anterior y se guardan hasta 1 MB
+   por tramo; los pedidos que caen dentro de un tramo ya bajado se responden de
+   memoria y, si ffmpeg sigue leyendo, se continúa desde el CDN. Ante cualquier
+   error antes de mandar cabeceras se usa forward() con todos sus reintentos. */
+var BLOCK_ALIGN = 64 * 1024,
+  BLOCK_SEG_MAX = 1024 * 1024,
+  BLOCK_ENTRY_MAX = 24 * 1024 * 1024;
+function sendStatus(t, code) {
+  try {
+    (t.writeHead(code, { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" }), t.end(String(code)));
+  } catch (x) {}
+}
+function blockBytes(e) {
+  for (var n = 0, i = 0; i < (e.blocks || []).length; i++) n += e.blocks[i].len;
+  return n;
+}
+function trimBlocks(e) {
+  if (!e.blocks) return;
+  for (var total = blockBytes(e); total > BLOCK_ENTRY_MAX && e.blocks.length > 1; ) {
+    for (var old = 0, i = 1; i < e.blocks.length; i++)
+      e.blocks[i].at < e.blocks[old].at && !e.blocks[old].filling && (old = i);
+    if (e.blocks[old].filling) break;
+    total -= e.blocks[old].len;
+    e.blocks.splice(old, 1);
+  }
+}
+function dropOtherBlocks(keep) {
+  for (var k in tokens)
+    if (Object.prototype.hasOwnProperty.call(tokens, k) && tokens[k] !== keep && tokens[k])
+      ((tokens[k].blocks = null), (tokens[k].tail = null));
+}
+function findBlock(e, pos) {
+  for (var i = 0; i < (e.blocks || []).length; i++) {
+    var b = e.blocks[i];
+    if (pos >= b.start && pos < b.start + b.len) return b;
+  }
+  return null;
+}
+function blockSize(e) {
+  return e.contentLength > 0 ? e.contentLength : e.tail ? e.tail.size : 0;
+}
+/* Pide al CDN desde "from" hasta "to" y entrega al cliente desde "sendFrom".
+   seg: tramo al que se agregan los datos (o null para crear uno en "from"). */
+function blockUpstream(e, t, r, n, from, to, sendFrom, seg, headersSent, u) {
+  var m = mediaRequest(r, "GET", { Range: "bytes=" + from + "-" + (to >= 0 ? to : "") }),
+    done = !1,
+    q;
+  function bail(err) {
+    if (done) return;
+    done = !0;
+    seg && (seg.filling = !1);
+    if (t.destroyed || t.writableEnded || e.aborted) return;
+    if (!headersSent && !t.headersSent) {
+      // un archivo virtual (?o=) no puede ir por forward(): el relay prueba otro plan
+      if (null != e._vo) return sendStatus(t, 502);
+      return ((e._noBlocks = !0), forward(e, t, r, n));
+    }
+    try {
+      t.destroy();
+    } catch (x) {}
+  }
+  try {
+    q = (m.secure ? https : http).request(m.options, function (o) {
+      u.up = o;
+      // con respuesta, sin límite de inactividad: ffmpeg frena cuando el búfer está lleno
+      try {
+        (q.setTimeout(0), q.socket && q.socket.setTimeout(0));
+      } catch (x) {}
+      if (206 !== o.statusCode) {
+        // CDN que redirige o ignora Range: se deja el camino de siempre para esta película
+        r._blocksOff = !0;
+        o.resume();
+        return bail(new Error("estado " + o.statusCode));
+      }
+      var cr = /\/(\d+)\s*$/.exec(String(o.headers["content-range"] || "")),
+        size = cr ? parseInt(cr[1], 10) : 0;
+      size > 0 && !(r.contentLength > 0) && (r.contentLength = size);
+      size = size || blockSize(r);
+      var end = to >= 0 ? to : size - 1;
+      if (!headersSent) {
+        if (!(size > 0)) {
+          o.resume();
+          return bail(new Error("sin tamaño"));
+        }
+        try {
+          t.writeHead(206, {
+            "Content-Type": "video/mp2t",
+            "Content-Length": end - sendFrom + 1,
+            "Content-Range": "bytes " + (sendFrom - (e._vo || 0)) + "-" + (end - (e._vo || 0)) + "/" + (size - (e._vo || 0)),
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "no-cache",
+            "Access-Control-Allow-Origin": "*",
+          });
+        } catch (x) {
+          o.resume();
+          return bail(x);
+        }
+        headersSent = !0;
+      }
+      seg ||
+        ((seg = { start: from, len: 0, chunks: [], buf: null, at: Date.now(), filling: !0 }),
+        (r.blocks = r.blocks || []).push(seg),
+        trimBlocks(r));
+      seg.filling = !0;
+      var pos = from;
+      o.on("data", function (d) {
+        if (done || t.destroyed) return;
+        var room = BLOCK_SEG_MAX - seg.len;
+        if (seg.filling && room > 0 && pos === seg.start + seg.len) {
+          var piece = d.length > room ? d.subarray(0, room) : d;
+          seg.chunks.push(Buffer.from(piece));
+          seg.len += piece.length;
+          seg.buf = null;
+          seg.len >= BLOCK_SEG_MAX && (seg.filling = !1);
+        }
+        var out = d;
+        if (pos + d.length <= sendFrom) out = null;
+        else if (pos < sendFrom) out = d.subarray(sendFrom - pos);
+        pos += d.length;
+        if (out && out.length && !t.write(out)) {
+          o.pause();
+          t.once("drain", function () {
+            try {
+              o.resume();
+            } catch (x) {}
+          });
+        }
+      });
+      o.on("end", function () {
+        if (done) return;
+        done = !0;
+        seg.filling = !1;
+        try {
+          t.end();
+        } catch (x) {}
+      });
+      o.on("error", function (err) {
+        bail(err);
+      });
+    });
+  } catch (x) {
+    return bail(x);
+  }
+  u.upstream = q;
+  q.setTimeout(15e3, function () {
+    try {
+      q.destroy(new Error("timeout"));
+    } catch (x) {}
+  });
+  q.on("error", function (err) {
+    bail(err);
+  });
+  q.end();
+  warmSockets(r);
+}
+function serveFromBlocks(e, t, r, n) {
+  if ("GET" !== e.method || e._noBlocks || r._blocksOff) return !1;
+  var vo = e._vo || 0,
+    m = /^bytes=(\d+)-(\d*)$/.exec(String(e.headers.range || (null != e._vo ? "bytes=0-" : "")).trim());
+  if (!m) return !1;
+  var pos = vo + parseInt(m[1], 10),
+    to = m[2] ? vo + parseInt(m[2], 10) : -1,
+    size = blockSize(r);
+  if (size > 0 && (pos >= size || (to >= 0 && to < pos))) return !1;
+  size > 0 && to >= size && (to = size - 1);
+  var u = { upstream: null, res: t, req: e, up: null, token: n, live: !1 };
+  activeUpstreams.push(u);
+  var cleanup = function () {
+    var i = activeUpstreams.indexOf(u);
+    -1 !== i && activeUpstreams.splice(i, 1);
+    // terminado bien: el socket vuelve al pool; cortado a mitad: se destruye
+    t.writableFinished ? ((u.up = null), (u.upstream = null)) : destroyConnection(u);
+  };
+  t.on("close", cleanup);
+  e.on("aborted", cleanup);
+  var b = size > 0 ? findBlock(r, pos) : null;
+  if (!b) {
+    var from = Math.max(0, pos - (pos % BLOCK_ALIGN));
+    blockUpstream(e, t, r, n, from, to, pos, null, !1, u);
+    return !0;
+  }
+  b.at = Date.now();
+  b.buf || ((b.buf = Buffer.concat(b.chunks, b.len)), (b.chunks = [b.buf]));
+  var end = to >= 0 ? to : size - 1,
+    have = b.start + b.len - 1,
+    part = b.buf.subarray(pos - b.start, Math.min(have, end) - b.start + 1);
+  try {
+    t.writeHead(206, {
+      "Content-Type": "video/mp2t",
+      "Content-Length": end - pos + 1,
+      "Content-Range": "bytes " + (pos - (e._vo || 0)) + "-" + (end - (e._vo || 0)) + "/" + (size - (e._vo || 0)),
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "no-cache",
+      "Access-Control-Allow-Origin": "*",
+    });
+  } catch (x) {
+    cleanup();
+    return !0;
+  }
+  if (have >= end) {
+    t.end(part);
+    return !0;
+  }
+  var cont = function () {
+    if (t.destroyed || t.finished) return;
+    // si el tramo todavía se está llenando con otro pedido, se crea uno nuevo
+    blockUpstream(e, t, r, n, have + 1, to, have + 1, b.filling ? null : b, !0, u);
+  };
+  t.write(part) ? cont() : t.once("drain", cont);
+  return !0;
+}
+/* Localizador de saltos. En vez de dejar que ffmpeg busque con -ss (búsqueda
+   binaria con un pedido en serie por paso, hasta ~20 pasos a ~0,2 s), el proxy
+   lee los timestamps del TS y encuentra el byte del segundo pedido por
+   interpolación (2-4 lecturas de 192 KB, que quedan en el caché de bloques).
+   El relay le da a ffmpeg el archivo desde ese byte (/stream.ts?o=<byte>, un
+   archivo virtual que empieza ahí) con -seekable 0 y un -ss corto. */
+var PTS_WRAP = 8589934592,
+  LOCATE_READ = 348 * 188;
+function tsPts(b, q) {
+  return 536870912 * (14 & b[q]) + 4194304 * b[q + 1] + 16384 * (254 & b[q + 2]) + 128 * b[q + 3] + (254 & b[q + 4]) / 2;
+}
+/* Primer (o último) PTS de video del búfer: { pts, off } con off = inicio del paquete. */
+function videoPts(b, last) {
+  var s = -1;
+  for (var i = 0; i + 376 < b.length && i < 188 * 4; i++)
+    if (71 === b[i] && 71 === b[i + 188] && 71 === b[i + 376]) {
+      s = i;
+      break;
+    }
+  if (s < 0) return null;
+  var found = null;
+  for (var p = s; p + 188 <= b.length; p += 188) {
+    if (71 !== b[p]) continue;
+    if (!(64 & b[p + 1])) continue;
+    var afc = (b[p + 3] >> 4) & 3;
+    if (0 === afc || 2 === afc) continue;
+    var q = p + 4 + (3 === afc ? 1 + b[p + 4] : 0);
+    if (q + 14 > p + 188) continue;
+    if (0 !== b[q] || 0 !== b[q + 1] || 1 !== b[q + 2] || 224 !== (240 & b[q + 3]) || !(128 & b[q + 7])) continue;
+    found = { pts: tsPts(b, q + 9), off: p };
+    if (!last) return found;
+  }
+  return found;
+}
+function ptsDelta(a, b) {
+  var d = a - b;
+  return d < -PTS_WRAP / 2 ? d + PTS_WRAP : d > PTS_WRAP / 2 ? d - PTS_WRAP : d;
+}
+function readCached(e, from, len, cb) {
+  var size = blockSize(e);
+  size > 0 && from + len > size && (len = size - from);
+  var b = findBlock(e, from);
+  if (b && b.start + b.len >= from + len) {
+    b.buf || ((b.buf = Buffer.concat(b.chunks, b.len)), (b.chunks = [b.buf]));
+    return cb(null, b.buf.subarray(from - b.start, from - b.start + len));
+  }
+  readRange(e, from, from + len - 1, function (err, buf) {
+    if (err || !buf || !buf.length) return cb(err || new Error("lectura vacía"));
+    var seg = { start: from, len: buf.length, chunks: [buf], buf: buf, at: Date.now(), filling: !1 };
+    (e.blocks = e.blocks || []).push(seg);
+    trimBlocks(e);
+    cb(null, buf);
+  });
+}
+function locate(token, seconds, maxMs, cb) {
+  var e = tokens[token],
+    done = !1,
+    t0 = Date.now();
+  function fin(v) {
+    done || ((done = !0), clearTimeout(timer), cb(v || null));
+  }
+  var timer = setTimeout(function () {
+    fin(null);
+  }, maxMs || 3e3);
+  if (!e || e.isLive || e._blocksOff || -1 !== String(e.url || "").indexOf(".m3u8") || !(seconds > 0)) return fin(null);
+  warmSockets(e);
+  ensureLocInfo(e, function (info) {
+    if (done) return;
+    info ? search(info) : fin(null);
+  });
+  /* Cuadro clave (paquete de video con random_access_indicator) anterior al segundo
+     pedido: ffmpeg necesita empezar en uno para leer los parámetros del video. Se
+     retrocede de a 1,5 MB hasta 3 veces. */
+  function findKey(near, tries) {
+    if (done) return;
+    var from = Math.max(0, near - KEY_BACK * (tries + 1)),
+      len = near - from + 512 * 1024;
+    readCached(e, from, len, function (er, buf) {
+      if (done) return;
+      var keys = !er && buf ? videoKeys(buf) : [],
+        best = null;
+      for (var i = 0; i < keys.length; i++) {
+        var kt = ptsDelta(keys[i].pts, e._locInfo.first) / 9e4;
+        kt >= 0 && kt <= seconds + 0.05 && (best = { offset: from + keys[i].off, at: kt });
+      }
+      if (best) {
+        console.log("[proxy] salto a " + Math.round(seconds) + " s: cuadro clave en byte " + best.offset + " (" + best.at.toFixed(1) + " s), " + (Date.now() - t0) + " ms");
+        return fin(best);
+      }
+      if (tries >= 2 || 0 === from) return fin(null);
+      findKey(near, tries + 1);
+    });
+  }
+  function search(info) {
+    var dur = info.dur;
+    if (!(dur > 60) || seconds >= dur - 5) return fin(null);
+    // cada lectura cubre ~6 s de video (de 256 KB a 4 MB): la que aterriza suele traer el cuadro clave
+    var span = Math.max(256 * 1024, Math.min(4 * 1024 * 1024, Math.round((info.hiOff / dur) * 6))),
+      want = Math.max(0, seconds - 4),
+      lo = { off: 0, t: 0 },
+      hi = { off: info.hiOff, t: dur },
+      steps = 0;
+    (function step() {
+      if (done) return;
+      if (++steps > 6) return fin(null);
+      var guess = lo.off + ((want - lo.t) / (hi.t - lo.t)) * (hi.off - lo.off);
+      guess = Math.max(lo.off + 188, Math.min(hi.off - span, Math.floor(guess / 188) * 188));
+      if (!(guess > lo.off) || guess >= hi.off) return fin(null);
+      readCached(e, guess, span, function (er, buf) {
+        if (done) return;
+        var v = !er && buf && videoPts(buf, !1);
+        if (!v) return fin(null);
+        var t = ptsDelta(v.pts, info.first) / 9e4,
+          off = guess + v.off;
+        if (!(t >= 0) || t > dur + 5) return fin(null);
+        // cuadro clave dentro de lo leído, entre 8 s antes y el segundo pedido
+        var keys = videoKeys(buf),
+          best = null;
+        for (var i = 0; i < keys.length; i++) {
+          var kt = ptsDelta(keys[i].pts, info.first) / 9e4;
+          kt >= seconds - 8 && kt <= seconds + 0.05 && (best = { offset: guess + keys[i].off, at: kt });
+        }
+        if (best) {
+          console.log("[proxy] salto a " + Math.round(seconds) + " s: cuadro clave en byte " + best.offset + " (" + best.at.toFixed(1) + " s), " + steps + " lecturas, " + (Date.now() - t0) + " ms");
+          return fin(best);
+        }
+        // cerca pero sin cuadro clave en la ventana: se busca hacia atrás
+        if (t <= seconds && seconds - t < 10) return findKey(off, 0);
+        t > want ? (hi = { off: off, t: t }) : (lo = { off: off, t: t });
+        step();
+      });
+    })();
+  }
+}
+var KEY_BACK = 1536 * 1024;
+/* Paquetes de video que empiezan un PES con PTS y tienen random_access_indicator. */
+function videoKeys(b) {
+  var s = -1,
+    out = [];
+  for (var i = 0; i + 376 < b.length && i < 188 * 4; i++)
+    if (71 === b[i] && 71 === b[i + 188] && 71 === b[i + 376]) {
+      s = i;
+      break;
+    }
+  if (s < 0) return out;
+  for (var p = s; p + 188 <= b.length; p += 188) {
+    if (71 !== b[p] || !(64 & b[p + 1])) continue;
+    var afc = (b[p + 3] >> 4) & 3;
+    if (3 !== afc || !(b[p + 4] > 0) || !(64 & b[p + 5])) continue;
+    var q = p + 5 + b[p + 4];
+    if (q + 14 > p + 188) continue;
+    if (0 !== b[q] || 0 !== b[q + 1] || 1 !== b[q + 2] || 224 !== (240 & b[q + 3]) || !(128 & b[q + 7])) continue;
+    out.push({ pts: tsPts(b, q + 9), off: p });
+  }
+  return out;
+}
+
+/* PTS inicial, final y duración de la película (una vez por entrada). Se prepara apenas
+   se baja la cola, para que el primer salto no espere. */
+function ensureLocInfo(e, cb) {
+  if (e._locInfo) return cb(e._locInfo);
+  if (e._locWaiters) return void e._locWaiters.push(cb);
+  e._locWaiters = [cb];
+  var t0 = Date.now();
+  function fin(info) {
+    var w = e._locWaiters || [];
+    e._locWaiters = null;
+    info && (e._locInfo = info);
+    for (var i = 0; i < w.length; i++) w[i](info || null);
+  }
+  sourceLength(e, function (err, size) {
+    if (err || !(size > 16 * 1024 * 1024)) return fin(null);
+    loadTail(e);
+    readCached(e, 0, LOCATE_READ, function (err0, head) {
+      var first = !err0 && head && videoPts(head, !1);
+      if (!first) return fin(null);
+      var tries = 0;
+      (function waitTail() {
+        if (e.tail) {
+          var lastPts = videoPts(e.tail.buf, !0);
+          return fin(lastPts ? { first: first.pts, hiOff: e.tail.start + lastPts.off, dur: ptsDelta(lastPts.pts, first.pts) / 9e4 } : null);
+        }
+        if (++tries > 60 || (!e.tailWaiting && e.tailFailedAt) || Date.now() - t0 > 8e3) return fin(null);
+        setTimeout(waitTail, 80);
+      })();
+    });
+  });
+}
 function sendVirtualHls(e, t, r, n) {
   sourceLength(n, function (o, s) {
     if (o)
@@ -430,7 +953,30 @@ function rewriteHlsManifest(e, t, r, is247, isFirst) {
   return n.join("\n");
 }
 function forward(e, t, r, n) {
-  activeToken !== n && (killActiveStreams(), (activeToken = n));
+  /* Un token nuevo corta solo las descargas del mismo tipo (VOD con VOD, en vivo
+     con en vivo). Antes cortaba todas: el canal en vivo que sigue cargando en
+     segundo plano y el ffmpeg de una película se cortaban mutuamente en cada
+     pedido ("End of file" al abrir, "Stream ends prematurely"), el relay perdía
+     el plan por proxy y la película tardaba 11-12 s en arrancar. */
+  var isLiveReq = !!r.isLive,
+    kindKey = isLiveReq ? "live" : "vod";
+  activeTokens[kindKey] !== n &&
+    (killActiveStreams(function (u) {
+      return u.live !== isLiveReq || u.token === n;
+    }),
+    (activeTokens[kindKey] = n));
+  if (!isLiveReq && tokens[n] === r && -1 === String(r.url || "").indexOf(".m3u8")) {
+    /* /stream.ts?o=<byte>: el archivo visto desde ese byte (lo usa el relay al saltar) */
+    var voM = /[?&]o=(\d+)/.exec(e.url || "");
+    if (voM) {
+      e._vo = parseInt(voM[1], 10);
+      if (serveFromBlocks(e, t, r, n)) return;
+      return sendStatus(t, 502);
+    }
+    if (serveFromTail(e, t, r)) return;
+    e.headers.range && loadTail(r);
+    if (e.headers.range && serveFromBlocks(e, t, r, n)) return;
+  }
   var o = {};
   (e.headers.range && (o.Range = e.headers.range),
     e.headers["if-range"] && (o["If-Range"] = e.headers["if-range"]),
@@ -444,7 +990,7 @@ function forward(e, t, r, n) {
           try {
             t.socket.setNoDelay(!0);
           } catch (e) {}
-        var u = { upstream: null, res: t, req: e, up: null };
+        var u = { upstream: null, res: t, req: e, up: null, token: n, live: isLiveReq };
         var pDone = function () {
           var idx = activeUpstreams.indexOf(u);
           if (-1 !== idx) activeUpstreams.splice(idx, 1);
@@ -724,7 +1270,8 @@ function forward(e, t, r, n) {
             p();
           }),
           c.on("error", retryUpstream),
-          c.end());
+          c.end(),
+          r.isLive || ((r.lastUse = Date.now()), warmSockets(r)));
       }
       function p() {
         var e;
@@ -773,7 +1320,7 @@ function handler(e, t) {
   if ("/media/abort" === e.url)
     return (
       killActiveStreams(),
-      (activeToken = null),
+      (activeTokens = { live: null, vod: null }),
       t.writeHead(200, {
         "Content-Type": "text/plain",
         "Access-Control-Allow-Origin": "*",
@@ -889,6 +1436,7 @@ module.exports = {
     return port;
   },
   killActiveStreams: killActiveStreams,
+  locate: locate,
   close: function (callback) {
     killActiveStreams();
     if (!server) { if (callback) callback(); return; }

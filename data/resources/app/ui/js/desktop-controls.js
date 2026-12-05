@@ -296,6 +296,8 @@
     } else {
       window.__xtFixVideoActive = false;
       var baseBack = v.__xtPreFixUrl || rawUrl;
+      // apagado a mano: desktop-video-intercept.js no vuelve a forzar H.264 para este título
+      window.__xtFixUserOff = String(baseBack || "").split("?")[0];
       if (/^http:\/\/127\.0\.0\.1:8795\/s\//i.test(baseBack)) {
         try {
           var uOff = new URL(baseBack);
@@ -375,6 +377,12 @@
     }
     return hevcSupport;
   }
+  /* Para desktop-video-intercept.js: si el título es HEVC y se va a recodificar igual, el
+     primer pedido al relay ya sale con h264=1 (antes arrancaba en copia, se descartaba
+     y se pedía de nuevo: un arranque de ffmpeg perdido por película). */
+  window.__luaNeedsH264 = function () {
+    return /hevc|h\.?265|hvc1|hev1/i.test(currentCodec()) && !canDecodeHevc();
+  };
   function currentCodec() {
     var st = window.__xuper && window.__xuper.state;
     var it = st && st.playerItem;

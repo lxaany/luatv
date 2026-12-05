@@ -21,7 +21,9 @@
   --pc-font: "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-html, body { background: #000 !important; }
+/* las franjas que deja el escalado de 1920×1080 a la ventana: del color del fondo (negras solo en el reproductor) */
+html, body { background: #141414 !important; }
+html:has(#screen-player.is-active:not(.is-mini)), html:has(#screen-player.is-active:not(.is-mini)) body { background: #000 !important; }
 html body #app {
   background: var(--pc-bg) !important;
   font-family: var(--pc-font) !important;
@@ -116,7 +118,7 @@ html body #screen-home #home-tabs.home-tabs.is-expanded {
   display: flex !important; flex-direction: row !important;
   align-items: center !important; gap: 4px !important;
   overflow: visible !important;
-  background: linear-gradient(180deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.45) 55%, rgba(0,0,0,0) 100%) !important;
+  background: linear-gradient(180deg, rgba(20,20,20,.92) 0%, rgba(20,20,20,.5) 55%, rgba(20,20,20,0) 100%) !important;
   border: 0 !important; box-shadow: none !important;
   transform: none !important; translate: none !important;
   z-index: 60 !important;
@@ -372,7 +374,7 @@ html body #app .poster.see-more .see-more-count { font-size: 17px !important; co
   width: 1920px; height: 900px;
   margin-bottom: -150px;
   overflow: hidden;
-  background: #000;
+  background: var(--pc-bg);
   z-index: 1;
 }
 .pc-hero-bg {
@@ -385,8 +387,13 @@ html body #app .poster.see-more .see-more-count { font-size: 17px !important; co
 .pc-hero-vignette {
   position: absolute; inset: 0;
   background:
-    linear-gradient(77deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.62) 34%, rgba(0,0,0,.18) 56%, rgba(0,0,0,0) 68%),
-    linear-gradient(180deg, rgba(20,20,20,.35) 0%, rgba(20,20,20,0) 18%, rgba(20,20,20,0) 55%, rgba(20,20,20,.7) 80%, var(--pc-bg) 100%);
+    /* el fundido de abajo va encima de todo para que el banner termine en el color del fondo
+       (antes la esquina inferior izquierda quedaba casi negra y cortaba contra la fila de abajo) */
+    linear-gradient(180deg, rgba(20,20,20,.35) 0%, rgba(20,20,20,0) 18%, rgba(20,20,20,0) 48%, rgba(20,20,20,.55) 68%, rgba(20,20,20,.88) 84%, var(--pc-bg) 96%),
+    /* bordes laterales: la imagen o el tráiler se funden con las franjas de la ventana */
+    linear-gradient(270deg, var(--pc-bg) 0%, rgba(20,20,20,.6) 2.5%, rgba(20,20,20,0) 8%),
+    linear-gradient(90deg, var(--pc-bg) 0%, rgba(20,20,20,0) 3%),
+    linear-gradient(77deg, rgba(20,20,20,.9) 0%, rgba(20,20,20,.62) 34%, rgba(20,20,20,.18) 56%, rgba(20,20,20,0) 68%);
 }
 .pc-hero-info {
   position: absolute;

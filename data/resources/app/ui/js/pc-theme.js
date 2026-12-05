@@ -161,8 +161,8 @@
     more._activate = function () { self.open(false); };
     play.addEventListener("click", function (ev) { ev.stopPropagation(); self.open(true); });
     more.addEventListener("click", function (ev) { ev.stopPropagation(); self.open(false); });
-    this.el.addEventListener("mouseenter", function () { self.hover = true; });
-    this.el.addEventListener("mouseleave", function () { self.hover = false; });
+    this.el.addEventListener("mouseover", function (ev) { self.hoverCtl = !!(ev.target.closest && ev.target.closest(".pc-hero-actions, .pc-hero-dots, .lua-trailer-ctl")); });
+    this.el.addEventListener("mouseleave", function () { self.hoverCtl = false; });
   }
   Hero.prototype.collect = function () {
     var bentos = $all(":scope > .bento", this.page);
@@ -176,23 +176,28 @@
     });
     return out;
   };
+  function heroKey(it) { return String(it.id || it.title); }
+  var HERO_MAX = 10;
+  // Los bentos de app.js son 5 casilleros que cambian de título cada 5 s. El banner junta los títulos
+  // que van apareciendo en una lista fija (un punto = un título) y rota por su cuenta; antes tomaba los
+  // 5 casilleros tal cual y cada cambio de app.js cambiaba la película del punto actual y cortaba el tráiler.
   Hero.prototype.sync = function () {
     var list = this.collect();
-    if (!list.length) return false;
-    var changed = list.length !== this.items.length || list.some(function (x, i) { return !this.items[i] || this.items[i].item !== x.item; }, this);
-    // Los bentos de app.js rotan su contenido cada 5 s: mientras se espera o se ve un
-    // tráiler, el banner se queda con lo que muestra (open() abre el ítem guardado).
-    // Lo mismo con "Reducir movimiento" (Accesibilidad): el banner no cambia solo.
-    if (changed && this.items.length && (this.el.classList.contains("lua-trailer-wait") || this.el.classList.contains("lua-trailer-on") ||
-        document.documentElement.classList.contains("lua-reduce-motion"))) return true;
-    this.items = list;
-    if (changed) {
-      if (this.index >= list.length) this.index = 0;
+    if (!list.length && !this.items.length) return false;
+    var self = this, known = this.known || (this.known = {}), added = false;
+    list.forEach(function (x) {
+      var k = heroKey(x.item);
+      if (known[k]) { known[k].bento = x.bento; return; } // la referencia al bento puede cambiar
+      if (self.items.length >= HERO_MAX) return;
+      var entry = { item: x.item, bento: x.bento };
+      known[k] = entry;
+      self.items.push(entry);
+      added = true;
+    });
+    if (added) {
       this.renderDots();
-      this.show(this.index, true);
-    } else {
-      // Las referencias a los bentos pueden cambiar si app.js re-renderiza.
-      this.items.forEach(function (x, i) { x.bento = list[i].bento; });
+      if (this.items.length === list.length || !this.shown) { this.shown = true; this.show(this.index, true); }
+      else this.paintDots();
     }
     return true;
   };
@@ -206,13 +211,22 @@
       d.type = "button";
       d.className = "pc-hero-dot";
       d.title = "Destacado " + (i + 1);
-      d.addEventListener("click", function (ev) { ev.stopPropagation(); self.show(i); self.restart(); });
+      d.addEventListener("click", function (ev) { ev.stopPropagation(); if (i !== self.index) self.show(i); });
       dots.appendChild(d);
     });
+    this.paintDots();
   };
+  Hero.prototype.paintDots = function () {
+    var self = this;
+    $all(".pc-hero-dot", this.el).forEach(function (d, k) { d.classList.toggle("is-active", k === self.index); });
+  };
+  /** Pasa al siguiente (lo llama luatv-extras.js cuando termina un tráiler). */
+  Hero.prototype.next = function () { if (this.items.length > 1) this.show(this.index + 1); };
   Hero.prototype.show = function (i, instant) {
     if (!this.items.length) return;
     this.index = (i + this.items.length) % this.items.length;
+    this.nextAt = Date.now() + HERO_ROTATE_MS;
+    this.paintDots();
     var entry = this.items[this.index], it = entry.item, self = this;
     try { this.el.dispatchEvent(new CustomEvent("pchero", { detail: it })); } catch (_) {}
     var seq = this.showSeq = (this.showSeq || 0) + 1; // la última llamada gana aunque se rearme la lista
@@ -232,8 +246,7 @@
       if (g) meta.push('<span style="color:#b3b3b3">' + esc(g) + "</span>");
       $(".pc-hero-meta", self.el).innerHTML = meta.join("");
       $(".pc-hero-synopsis", self.el).textContent = it.synopsis || it.tagline || "";
-      var dots = $all(".pc-hero-dot", self.el);
-      dots.forEach(function (d, k) { d.classList.toggle("is-active", k === self.index); });
+      self.paintDots();
       info.classList.remove("is-swapping");
     };
     // Con clave de TMDB en Ajustes se usa su fondo; si no hay o falla, el del servidor.
@@ -253,17 +266,23 @@
     if (instant) apply();
     else { info.classList.add("is-swapping"); setTimeout(apply, 380); }
   };
+  var HERO_ROTATE_MS = 9000;
   Hero.prototype.restart = function () {
     var self = this;
     if (this.timer) clearInterval(this.timer);
+    this.nextAt = Date.now() + HERO_ROTATE_MS;
+    // Se revisa cada segundo; el cambio toca cuando pasaron 9 s desde el último y nada lo impide.
+    // (Antes se frenaba con el mouse encima del banner, que ocupa media pantalla, o con el foco en
+    // "Reproducir", que es donde queda al abrir la app: por eso parecía congelado.)
     this.timer = setInterval(function () {
-      if (!self.el.isConnected || !isActive("screen-home") || self.hover || self.items.length < 2) return;
-      if (self.el.querySelector(".is-focused")) return; // no cambiar mientras el usuario está en los botones
-      if (self.page.scrollTop > 500) return;
-      // Sin rotación con un tráiler en curso o con "Reducir movimiento"
+      if (Date.now() < (self.nextAt || 0)) return;
+      if (!self.el.isConnected || !isActive("screen-home") || self.items.length < 2) return;
+      if (!self.page.classList.contains("is-current") || self.page.scrollTop > 500 || document.hidden) return;
+      if (self.hoverCtl) return; // mouse sobre los botones o los puntos
+      // Sin rotación mientras se busca o se ve un tráiler (al terminar, luatv-extras.js llama a next()) o con "Reducir movimiento"
       if (self.el.classList.contains("lua-trailer-on") || self.el.classList.contains("lua-trailer-wait") || document.documentElement.classList.contains("lua-reduce-motion")) return;
       self.show(self.index + 1);
-    }, 9000);
+    }, 1000);
   };
   Hero.prototype.open = function (autoplay) {
     var entry = this.items[this.index];

@@ -13,7 +13,7 @@
   "use strict";
 
   var KEY_LS = "luatv.tmdbKey";
-  var MAP_PREFIX = "luatv.tmdb.v1:";
+  var MAP_PREFIX = "luatv.tmdb.v2:"; // v2: nueva elección del resultado (v1 tomaba el primero con el mismo título)
   var MISS_TTL = 3 * 24 * 3600 * 1000;    // reintentar títulos no encontrados cada 3 días
   var API = "https://api.themoviedb.org/3";
   var IMG = "https://image.tmdb.org/t/p/";
@@ -98,15 +98,56 @@
     return "multi";
   }
 
-  function pick(results, title) {
+  // Palabras con peso de una sinopsis (para comparar la del catálogo con la de TMDB)
+  var STOP = { antes: 1, desde: 1, donde: 1, entre: 1, hasta: 1, sobre: 1, tiene: 1, todos: 1, todas: 1, cuando: 1, mientras: 1, porque: 1, luego: 1, otros: 1, otras: 1, nuevo: 1, nueva: 1, despues: 1, durante: 1, contra: 1, puede: 1, ellos: 1, ellas: 1, quien: 1, cuyo: 1, mismo: 1, misma: 1, tambien: 1, aunque: 1, hacia: 1 };
+  function words(t) {
+    var out = {};
+    norm(t).split(" ").forEach(function (w) { if (w.length >= 5 && !STOP[w]) out[w.replace(/(es|s)$/, "")] = 1; });
+    return out;
+  }
+  function isAnimated(item) {
+    var g = [].concat(item.genres || [], item.kind || "", item.type || "", item.category || "").join(" ");
+    return /anima|anime|infantil|kids|cartoon/i.test(g);
+  }
+  /**
+   * Elige el resultado de TMDB que mejor corresponde al título del catálogo. Hay muchos títulos repetidos
+   * ("Flow" tiene varias películas): además del nombre se miran el año, si es animada, la sinopsis y la
+   * popularidad (la más conocida suele ser la del catálogo).
+   */
+  function pick(results, title, item) {
     var want = norm(title);
     var withImg = (results || []).filter(function (r) { return r && (r.poster_path || r.backdrop_path) && r.media_type !== "person"; });
     if (!withImg.length) return null;
-    for (var i = 0; i < withImg.length; i++) {
-      var r = withImg[i];
-      if ([r.title, r.name, r.original_title, r.original_name].some(function (n) { return n && norm(n) === want; })) return r;
-    }
-    return withImg[0];
+    item = item || {};
+    var year = Number(yearOf(item)) || 0;
+    var anim = isAnimated(item);
+    var syn = words(item.synopsis || item.description || "");
+    var nsyn = Object.keys(syn).length;
+    var best = null, bestScore = -1e9;
+    withImg.forEach(function (r, idx) {
+      var raw = [r.title, r.name, r.original_title, r.original_name].filter(Boolean);
+      var names = raw.map(norm);
+      var sc = 0;
+      if (names.indexOf(want) >= 0) sc += 50;
+      // mismo título con subtítulo ("Flow, un mundo que salvar"): casi tan bueno como exacto
+      else if (raw.some(function (n) { var k = norm(n); return k.indexOf(want + " ") === 0 && /^[^,:(\-–—]*[,:(\-–—]/.test(n) && norm(n.split(/[,:(\-–—]/)[0]) === want; })) sc += 45;
+      else if (names.some(function (n) { return n.indexOf(want) === 0 || want.indexOf(n) === 0; })) sc += 15;
+      var ry = Number(String(r.release_date || r.first_air_date || "").slice(0, 4)) || 0;
+      if (year && ry) sc += ry === year ? 40 : Math.abs(ry - year) === 1 ? 25 : -25;
+      var rAnim = (r.genre_ids || []).indexOf(16) >= 0;
+      if (anim && rAnim) sc += 30;
+      else if (anim && !rAnim) sc -= 15;
+      if (nsyn && r.overview) {
+        var rw = words(r.overview), shared = 0;
+        for (var w in syn) if (rw[w]) shared++;
+        sc += Math.min(36, shared * 6);
+      }
+      sc += Math.min(40, Math.log(1 + (r.vote_count || 0)) * 5); // popularidad
+      if (r.backdrop_path) sc += 3;
+      sc += Math.max(0, 6 - idx * 1.5); // el orden de relevancia de TMDB
+      if (sc > bestScore) { bestScore = sc; best = r; }
+    });
+    return best;
   }
 
   /** Devuelve { poster, backdrop } (rutas de TMDB) o null. */
@@ -130,10 +171,10 @@
       if (kind === "tv" && year) params.first_air_date_year = year;
       var path = kind === "movie" ? "/search/movie" : kind === "tv" ? "/search/tv" : "/search/multi";
       return request(path, params).then(function (data) {
-        var r = pick(data && data.results, title);
+        var r = pick(data && data.results, title, item);
         if (!r && year) {
           delete params.year; delete params.first_air_date_year;
-          return request(path, params).then(function (d2) { return pick(d2 && d2.results, title); });
+          return request(path, params).then(function (d2) { return pick(d2 && d2.results, title, item); });
         }
         return r;
       });

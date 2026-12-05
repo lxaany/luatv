@@ -310,6 +310,8 @@ html body #app .pc-hero.lua-trailer-ready .pc-hero-bg { opacity: 0 !important; t
 html body #app .pc-hero .pc-hero-vignette, html body #app .pc-hero .pc-hero-info, html body #app .pc-hero .pc-hero-dots { z-index: 2; }
 html body #app .pc-hero .lua-trailer-ctl { position: absolute; right: 60px; bottom: 120px; z-index: 3; display: flex; gap: 10px; opacity: 0; transition: opacity .4s ease; }
 html body #app .pc-hero.lua-trailer-ready .lua-trailer-ctl { opacity: 1; }
+/* con el mini reproductor abierto (abajo a la derecha) los controles del tráiler se corren a su izquierda */
+html body #app:has(.lua-mini) .pc-hero .lua-trailer-ctl, html body #app:has(.lua-mini) .pc-hero .pc-hero-dots { right: 592px !important; }
 html body #app .lua-trailer-btn {
   width: 56px; height: 56px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); background: rgba(0,0,0,.35);
   color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
