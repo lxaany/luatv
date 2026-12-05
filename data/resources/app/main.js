@@ -32,10 +32,13 @@ const gpuProfilePath = path.join(app.getPath("userData"), "gpu-profile.json");
 function readVideoProfile() {
   try {
     const raw = JSON.parse(fs.readFileSync(gpuProfilePath, "utf8"));
-    const p = String(raw && raw.profile || (IS_WIN ? "nvidia" : "auto")).trim();
+    const p = String(raw && raw.profile || "auto").trim();
     if (VALID_VIDEO_PROFILES.includes(p)) return p;
   } catch (_) {}
-  return IS_WIN ? "nvidia" : "auto";
+  // antes el predeterminado en Windows era "nvidia" (sin decodificación por hardware, ni siquiera
+  // para H.264, y sin la mejora de imagen del driver). Los HEVC se siguen recodificando a H.264
+  // salvo que se active "luatv.hevcHw" (desktop-controls.js).
+  return "auto";
 }
 function writeVideoProfile(profile) {
   const safe = VALID_VIDEO_PROFILES.includes(profile) ? profile : "auto";
@@ -529,6 +532,69 @@ else {
           } catch (err) { log("login-item", err); }
         }
         return trayState();
+      });
+      // Mejora de video: qué tarjeta gráfica hay y qué panel del driver se puede abrir.
+      // Solo rutas fijas; el renderer elige una clave, nunca una ruta.
+      function gpuPanelCandidates() {
+        const pf = process.env.ProgramFiles || "C:\Program Files";
+        const local = process.env.LOCALAPPDATA || "";
+        const storeApp = (family, appId) => ({
+          exists: () => !!local && fs.existsSync(path.join(local, "Packages", family)),
+          open: () => spawnDetached("explorer.exe", ["shell:AppsFolder\\" + family + "!" + appId])
+        });
+        const exe = file => ({ exists: () => fs.existsSync(file), open: () => shell.openPath(file).then(err => !err) });
+        return {
+          nvidia: [
+            exe(path.join(pf, "NVIDIA Corporation", "NVIDIA App", "CEF", "NVIDIA App.exe")),
+            storeApp("NVIDIACorp.NVIDIAControlPanel_56jybvy8sckqj", "NVIDIACorp.NVIDIAControlPanel"),
+            exe(path.join(pf, "NVIDIA Corporation", "Control Panel Client", "nvcplui.exe"))
+          ],
+          amd: [
+            exe(path.join(pf, "AMD", "CNext", "CNext", "RadeonSoftware.exe"))
+          ],
+          intel: [
+            exe(path.join(pf, "Intel", "Intel Graphics Software", "IntelGraphicsSoftware.exe"))
+          ]
+        };
+      }
+      function spawnDetached(cmd, args) {
+        try {
+          const child = require("child_process").spawn(cmd, args, { detached: true, stdio: "ignore", windowsHide: false });
+          child.on("error", () => {});
+          child.unref();
+          return true;
+        } catch (_) { return false; }
+      }
+      ipcMain.handle("luatv:gpu:info", async event => {
+        if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");
+        const out = { gpus: [], videoDecode: "", profile: activeVideoProfile, panels: {} };
+        try {
+          const info = await app.getGPUInfo("basic");
+          const vendors = { 4318: "nvidia", 4098: "amd", 32902: "intel" };
+          out.gpus = ((info && info.gpuDevice) || []).map(d => ({
+            vendor: vendors[d.vendorId] || "other",
+            active: !!d.active,
+            deviceId: d.deviceId
+          }));
+          const aux = info && info.auxAttributes;
+          if (aux && aux.glRenderer) out.renderer = String(aux.glRenderer).slice(0, 160);
+        } catch (_) {}
+        try { out.videoDecode = String((app.getGPUFeatureStatus() || {}).video_decode || ""); } catch (_) {}
+        if (IS_WIN) {
+          const c = gpuPanelCandidates();
+          Object.keys(c).forEach(k => { out.panels[k] = c[k].some(x => { try { return x.exists(); } catch (_) { return false; } }); });
+        }
+        return out;
+      });
+      ipcMain.handle("luatv:gpu:open-panel", async (event, vendor) => {
+        if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");
+        if (!IS_WIN) return { ok: false };
+        const list = gpuPanelCandidates()[String(vendor || "")];
+        if (!list) return { ok: false };
+        for (const x of list) {
+          try { if (x.exists() && await x.open()) return { ok: true }; } catch (_) {}
+        }
+        return { ok: false };
       });
       ipcMain.handle("xuper:app:relaunch", event => {
         if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");

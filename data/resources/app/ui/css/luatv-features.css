@@ -428,3 +428,12 @@ html body #app .lua-lr-name { font-size: 21px; font-weight: 700; white-space: no
 html body #app .lua-lr-cat { font-size: 15px; color: #9a9a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body #app .lua-lr-num { flex: none; font-size: 16px; color: #8c8c8c; }
 html body #app .lua-live-results .lua-sf-empty { padding: 28px 18px; color: #9a9a9a; font-size: 20px; line-height: 1.4; }
+
+/* ---- Mejora de video (luatv-upscale.js) ---- */
+#screen-player .lua-upscale-canvas { position: absolute; display: none; pointer-events: none; background: #000; transform: translateZ(0); }
+.lua-upscale-vendors { display: flex; flex-direction: column; gap: 18px; margin-top: 14px; }
+.lua-upscale-vendor { padding: 18px 22px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.lua-upscale-vendor.is-primary { border-color: rgba(255,255,255,.28); }
+.lua-upscale-vendor .lua-btn { margin-top: 12px; }
+.lua-upscale-steps { margin: 10px 0 0 26px; padding: 0; color: #c8c8c8; font-size: 22px; line-height: 1.5; }
+.lua-upscale-warn { color: #fff; background: rgba(255,255,255,.08); padding: 10px 14px; border-radius: 8px; }

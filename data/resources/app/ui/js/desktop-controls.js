@@ -273,6 +273,8 @@
     var nextUrl = "";
     if (wantH264) {
       window.__xtFixVideoActive = true;
+      // sesión del relay a la que aplica (desktop-video-intercept.js lo apaga con otro título)
+      window.__xtFixBase = /:8795\/s\//.test(rawUrl) ? rawUrl.split("?")[0] : "";
       if (!isFixUrl(rawUrl)) v.__xtPreFixUrl = rawUrl;
       if (/^http:\/\/127\.0\.0\.1:8795\/s\//i.test(rawUrl)) {
         try {
@@ -340,6 +342,44 @@
     if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
     switchVideoCodec(undefined, false);
   }
+  /* Paso automático a H.264 ("Reparar video"). Antes se activaba si a los 6,5 s no había imagen,
+     y eso pasaba también con videos sanos que solo tardaban en arrancar: se recodificaban en la CPU
+     (más lento, peor calidad). Ahora se activa solo si:
+       - el título es HEVC y este equipo no puede decodificar HEVC (de inmediato, sin esperar), o
+       - el audio avanza pero no hay imagen (códec de video no soportado), o
+       - el video da error de decodificación / formato. */
+  /* Modo Fluido: adelantar o atrasar dentro de lo que ya está descargado se hace en el propio
+     video (instantáneo) en vez de relanzar ffmpeg en el relay. Lo llama Ql de app.js con el
+     tiempo relativo al tramo actual; si devuelve false, app.js recarga como antes. */
+  window.__luaSeekInBuffer = function (v, t) {
+    try {
+      if (!v || !(t >= 0) || v.readyState < 2) return false;
+      function inRanges(r, x, endMargin) {
+        for (var i = 0; r && i < r.length; i++) if (x >= r.start(i) && x <= r.end(i) - endMargin) return true;
+        return false;
+      }
+      if (!inRanges(v.buffered, t, 1) || !inRanges(v.seekable, t, 0)) return false;
+      v.currentTime = t;
+      return true;
+    } catch (_) { return false; }
+  };
+  var hevcSupport = null;
+  function canDecodeHevc() {
+    // LuaTV: la decodificación de HEVC por hardware muestra bloques de colores en streams con
+    // referencias rotas (lo que llevó al perfil "nvidia"). Salvo que el usuario la active en
+    // Ajustes → Mejora de video, los HEVC se recodifican a H.264 como antes.
+    try { if (localStorage.getItem("luatv.hevcHw") !== "1") return false; } catch (_) { return false; }
+    if (hevcSupport === null) {
+      try { hevcSupport = !!document.createElement("video").canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"'); }
+      catch (_) { hevcSupport = false; }
+    }
+    return hevcSupport;
+  }
+  function currentCodec() {
+    var st = window.__xuper && window.__xuper.state;
+    var it = st && st.playerItem;
+    return String((it && (it.streamCodec || it.streamMime)) || "");
+  }
   function armAutoCodecFallback() {
     clearAutoCodecTimer();
     var v = document.getElementById("player-video");
@@ -349,15 +389,32 @@
     if (!/:8795\/s\//.test(cur)) return;
     var baseKey = cur.split("?")[0];
     if (autoCodecTriedUrl === baseKey) return;
-    autoCodecTimer = setTimeout(function () {
+    function fallback() {
       autoCodecTimer = null;
       if (!playerIsActive() || window.__xtFixVideoActive) return;
-      var hasFrame = v.readyState >= 2 && Number(v.videoWidth || 0) > 0;
-      if (!hasFrame) {
-        autoCodecTriedUrl = baseKey;
-        switchVideoCodec(true, true);
+      autoCodecTriedUrl = baseKey;
+      switchVideoCodec(true, true);
+    }
+    if (/hevc|h\.?265|hvc1|hev1/i.test(currentCodec()) && !canDecodeHevc()) {
+      autoCodecTimer = setTimeout(fallback, 250);
+      return;
+    }
+    var startedAt = Date.now(), firstT = -1;
+    function check() {
+      autoCodecTimer = null;
+      if (!playerIsActive() || window.__xtFixVideoActive) return;
+      if (String(v.__xtRawSrc || v.src || "").split("?")[0] !== baseKey) return;
+      if (Number(v.videoWidth || 0) > 0) return; // hay imagen: todo bien
+      var err = v.error && v.error.code;
+      if (err === 3 || err === 4) return fallback();
+      if (v.readyState >= 2 && !v.paused) {
+        var t = Number(v.currentTime) || 0;
+        if (firstT < 0) firstT = t;
+        else if (t - firstT > 1.5) return fallback(); // suena pero no se ve
       }
-    }, 6500);
+      if (Date.now() - startedAt < 45000) autoCodecTimer = setTimeout(check, 1000);
+    }
+    autoCodecTimer = setTimeout(check, 1500);
   }
   if (fixVideoButton) {
     fixVideoButton._activate = toggleFixVideo;
@@ -365,7 +422,7 @@
     var pv = document.getElementById("player-video");
     if (pv) {
       pv.addEventListener("loadstart", function () { syncFixVideoButton(); armAutoCodecFallback(); });
-      pv.addEventListener("playing", clearAutoCodecTimer);
+      // "playing" ya no cancela la revisión: con un códec no soportado el audio suena igual
       pv.addEventListener("canplay", function () {
         if (Number(pv.videoWidth || 0) > 0) clearAutoCodecTimer();
       });
@@ -632,6 +689,24 @@
       var u = String(video.src || (playback() && playback().url) || "");
       return /:8795\/[st]\//.test(u);
     }
+    // Modo Fluido: si la conexión del relay se cortó (por ejemplo, tras una pausa larga), el video
+    // llega al final de lo descargado y dispara "pause" + "ended" a mitad de la película. app.js
+    // respondía con play() (vuelve al inicio del tramo, o de la película) o pasaba al siguiente
+    // capítulo. Se frena eso y se recarga desde la posición real.
+    var relayEndFixAt = 0;
+    function relayCutGuard(ev) {
+      if (ev.target !== video || !video.ended || !playerIsActive() || !isRelayVod()) return;
+      var x = window.__xuper;
+      if (!x || !x.position || !x.duration || !x.relayResume) return;
+      var pos = x.position(), dur = x.duration();
+      if (!(dur > 180 && pos > 5 && pos < dur - 30)) return;
+      ev.stopImmediatePropagation();
+      if (Date.now() - relayEndFixAt < 8000) return;
+      relayEndFixAt = Date.now();
+      x.relayResume(); // "Reanudando vídeo…": relanza el relay en la posición real
+    }
+    document.addEventListener("pause", relayCutGuard, true);
+    document.addEventListener("ended", relayCutGuard, true);
     function getEffectiveDuration() {
       if (isFinite(video.duration) && video.duration > 180 && video.duration < 86400) return video.duration;
       if (liveBar && liveBar.classList.contains("is-active") && !isRelayVod()) return 0;
@@ -887,6 +962,11 @@
     });
     function toggleVodPlayPause() {
       var wasPaused = video.paused;
+      // La posición se lee ANTES de activar: al reanudar, app.js puede recargar el relay y el
+      // reloj vuelve a 00:00 por un momento (y la red de seguridad mandaba la película al inicio).
+      var curBefore = parseClockSec(curTimeEl && curTimeEl.textContent);
+      var durBefore = getEffectiveDuration();
+      var srcBefore = video.__xtRawSrc || video.currentSrc;
       var stage = document.getElementById("player-stage");
       if (stage && typeof stage._activate === "function") {
         try { stage._activate(); } catch (_) {}
@@ -905,10 +985,10 @@
           } catch (_) {}
         } else {
           // Safety net: if Modo Fluido (:8795/s/) didn't resume (e.g. closed HTTP stream), reload from current second
-          var curBefore = parseClockSec(curTimeEl && curTimeEl.textContent);
-          var durBefore = getEffectiveDuration();
           setTimeout(function () {
             if (!playerIsActive() || !isRelayVod()) return;
+            // app.js ya está recargando el relay desde la posición: no pedir otro arranque de ffmpeg
+            if ((video.__xtRawSrc || video.currentSrc) !== srcBefore) return;
             if (video.paused || video.ended || video.readyState < 2) {
               if (durBefore > 180) {
                 commitSeekRatio(Math.max(0, Math.min(durBefore - 2, curBefore)) / durBefore);
@@ -1862,13 +1942,13 @@
     var PROFILES = [
       {
         id: "auto",
-        name: "Automático (Equilibrado)",
-        desc: "D3D11 + MediaFoundation sin forzar GPUs bloqueadas. Recomendado para PCs de gama media."
+        name: "Automático (Recomendado)",
+        desc: "Decodificación por hardware (D3D11 + MediaFoundation): menos CPU y permite la mejora de imagen del driver (RTX Video). Si ves bloques o colores raros, usa \"Reparar video\"."
       },
       {
         id: "nvidia",
-        name: "NVIDIA / Gama Alta (NVDEC)",
-        desc: "Aceleración completa por hardware para tarjetas NVIDIA (GT/GTX/RTX) y videos 1080p/4K/HEVC."
+        name: "NVIDIA (decodificación por software)",
+        desc: "Para drivers de NVIDIA que muestran bloques o colores corruptos en HEVC. Decodifica con la CPU: los HEVC se recodifican a H.264 y tardan más en arrancar."
       },
       {
         id: "amd_intel",
@@ -1928,7 +2008,7 @@
       });
 
       function renderState(st) {
-        var active = (st && st.active) || "nvidia";
+        var active = (st && st.active) || "auto";
         var saved = (st && st.saved) || active;
         grid.innerHTML = "";
         PROFILES.forEach(function (p) {

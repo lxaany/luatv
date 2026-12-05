@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld("xuperDesktopInfo", Object.freeze({
   setPipActive: on => ipcRenderer.invoke("luatv:pip:active", !!on),
   getImageCacheStats: () => ipcRenderer.invoke("luatv:image-cache:stats"),
   clearImageCache: () => ipcRenderer.invoke("luatv:image-cache:clear"),
+  getGpuInfo: () => ipcRenderer.invoke("luatv:gpu:info"),
+  openGpuPanel: vendor => ipcRenderer.invoke("luatv:gpu:open-panel", String(vendor || "")),
   getDesktopOptions: () => ipcRenderer.invoke("luatv:desktop:get"),
   setDesktopOptions: payload => ipcRenderer.invoke("luatv:desktop:set", payload),
   onHiddenToTray: fn => {

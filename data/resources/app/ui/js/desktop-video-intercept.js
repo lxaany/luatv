@@ -121,11 +121,17 @@
             }
           } catch (_) {}
         }
+        // LuaTV: "Reparar video" (H.264) quedaba activo para la película siguiente; vale solo para su título
+        if (window.__xtFixVideoActive && window.__xtFixBase && /:8795\/s\//.test(str) && str.split("?")[0] !== window.__xtFixBase) {
+          window.__xtFixVideoActive = false;
+          window.__xtFixBase = "";
+        }
         if (window.__xtFixVideoActive && str && /^http:\/\/127\.0\.0\.1:8795\/s\//i.test(str) && !/[?&]h264=1(?:&|$)/i.test(str)) {
           str += (str.indexOf("?") >= 0 ? "&" : "?") + "h264=1";
         }
         this.__xtRawSrc = str;
         if (!str) {
+          this.__xtMseUrl = "";
           var sp = document.getElementById("screen-player");
           if (!sp || !sp.classList.contains("is-active")) window.__xtFixVideoActive = false;
           this.__xtPendingUrl = "";
@@ -146,13 +152,52 @@
           isHls: false,
           updatedAt: Date.now()
         };
+        // LuaTV: el Modo Fluido (MP4 del relay) va por MediaSource (ver desktop-media.js)
+        var XM = window.XuperDesktopMedia;
+        if (XM && XM.isRelayMp4 && XM.isRelayMp4(str) && XM.relayMseEnabled(str)) {
+          startRelayMse(this, str);
+          return;
+        }
+        this.__xtMseUrl = "";
+        applyCors(this, str);
         return srcDesc.set.call(this, str);
       }
     });
   }
 
+  // LuaTV: el escalado por GPU (luatv-upscale.js) lee los cuadros del video con WebGL; un video de
+  // otro origen sin CORS no se puede leer. El relay y el proxy locales responden con
+  // Access-Control-Allow-Origin *, así que solo a ellos se les pide en modo CORS (y solo con la
+  // función activa: un servidor remoto sin CORS dejaría de cargar).
+  function applyCors(el, url) {
+    try {
+      if (window.__luaUpscaleCors && /^http:\/\/127\.0\.0\.1:\d+\//.test(String(url || ""))) {
+        if (el.crossOrigin !== "anonymous") el.crossOrigin = "anonymous";
+      } else if (el.hasAttribute("crossorigin")) {
+        el.removeAttribute("crossorigin");
+      }
+    } catch (_) {}
+  }
+
+  function startRelayMse(el, str) {
+    el.__xtMseUrl = str;
+    el.__xtMseAt = Date.now();
+    window.XuperDesktopMedia.loadRelayMse(el, str, function (blobUrl) {
+      srcDesc.set.call(el, blobUrl);
+    }, function () {
+      // sin MediaSource para este video: reproducción directa, como antes
+      if (el.__xtRawSrc !== str) return;
+      el.__xtMseUrl = "";
+      applyCors(el, str);
+      srcDesc.set.call(el, str);
+      try { origLoad.call(el); } catch (_) {}
+      try { var p = origPlay.call(el); if (p && p.catch) p.catch(function () {}); } catch (_) {}
+    });
+  }
+
   Element.prototype.removeAttribute = function (name) {
     if (!this.__xtInternalReset && this instanceof HTMLMediaElement && String(name).toLowerCase() === "src") {
+      this.__xtMseUrl = "";
       this.__xtRawSrc = "";
       this.__xtPendingUrl = "";
       if (window.XuperDesktopMedia) window.XuperDesktopMedia.stop(this);
@@ -162,6 +207,13 @@
 
   HTMLMediaElement.prototype.load = function () {
     if (this.__xtInDesktopLoad) return origLoad.apply(this, arguments);
+    // Modo Fluido por MediaSource: app.js llama load() justo después de poner src; un load()
+    // real soltaría la MediaSource. Si es un reintento posterior, se vuelve a abrir el relay.
+    if (this.__xtMseUrl && this.__xtRawSrc === this.__xtMseUrl) {
+      if (Date.now() - (this.__xtMseAt || 0) < 1500) return;
+      startRelayMse(this, this.__xtMseUrl);
+      return;
+    }
     var url = this.__xtPendingUrl || extractSourceUrl(this);
     if (url && (isHlsUrl(url) || isTsUrl(url)) && window.XuperDesktopMedia) {
       dispatchDesktopLoad(this, url);

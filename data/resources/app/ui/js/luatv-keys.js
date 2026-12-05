@@ -26,6 +26,7 @@
     { id: "slower", label: "Velocidad más lenta", def: "[", scope: "player", native: true },
     { id: "faster", label: "Velocidad más rápida", def: "]", scope: "player", native: true },
     { id: "pip", label: "Imagen en imagen (PiP)", def: "p", scope: "player", native: true },
+    { id: "upscale", label: "Mejora de imagen (escalado por GPU)", def: "u", scope: "player", native: false },
     { id: "next", label: "Siguiente episodio", def: "n", scope: "player", native: false },
     { id: "skip", label: "Saltar intro", def: "s", scope: "player", native: false },
     { id: "guide", label: "Guía de programación", def: "g", scope: "global", native: true },
@@ -58,6 +59,7 @@
     if (a.id === "skip" && w && w.skipIntro) return w.skipIntro();
     if (a.id === "volup" && window.LuaVolume) return window.LuaVolume.step(0.05);
     if (a.id === "voldown" && window.LuaVolume) return window.LuaVolume.step(-0.05);
+    if (a.id === "upscale" && window.LuaUpscale) return window.LuaUpscale.cycle();
     return false;
   }
 
