@@ -55,6 +55,8 @@ Para armarla desde el código, mira [Armar la app desde el código](#armar-la-ap
 - **Seguir viendo**: progreso en las portadas y "Reanudar" en el detalle.
 - **Series**: siguiente episodio con cuenta regresiva y botón "Saltar intro".
 - **TV en vivo** con guía de programación (XMLTV): qué dan ahora, qué sigue y guía completa con `G`.
+- **Radio en vivo**: miles de emisoras por país (directorio de radio-browser.info), búsqueda por nombre
+  y "Mis radios". Pestaña Radio o tecla `R`.
 - **Perfiles** con modo infantil, PIN y "¿Quién está viendo?".
 - **Buscador** con búsquedas recientes y filtros por tipo, género y año.
 - **Mini reproductor** del canal en vivo mientras navegas y **PiP** con la tecla `P`.
@@ -65,6 +67,9 @@ Para armarla desde el código, mira [Armar la app desde el código](#armar-la-ap
   pantalla y menos movimiento.
 - **Atajos configurables** y soporte de mando de Xbox o PlayStation. `F1` muestra todos los atajos.
 - Ícono en la bandeja del sistema, abrir al iniciar sesión y transmisión a televisores por DLNA.
+- **Actualizaciones desde la app**: avisa cuando hay una versión nueva (Actualizar ahora o ir a GitHub)
+  y, con la actualización automática activada en Ajustes, la descarga sin avisos y la instala al
+  reiniciar. Cada paquete va firmado y la app rechaza los que no tienen una firma válida.
 
 ## Armar la app desde el código
 El repositorio guarda solo el código de la app (`data/resources/app`). Los binarios de Electron y
@@ -83,6 +88,15 @@ FFmpeg no se suben porque superan el límite de tamaño de GitHub.
    npm install
    ```
 4. Ejecuta `INICIAR LUATV.bat` en Windows o `./iniciar-luatv.sh` en Linux.
+
+### Publicar una versión
+1. Cambia `luatvVersion` en `data/resources/app/package.json` y escribe `dist/release-<versión>.md`
+   (la sección `## Novedades` es la que muestra el aviso de la app).
+2. `python tools/armar-release.py <versión>` arma en `dist/` los zips de Windows y Linux, el paquete
+   `luatv-app-<versión>.tar.gz` y `luatv-update.json`, firmado con la clave de
+   `~/.luatv/clave-actualizaciones.pem` (se crea una sola vez con
+   `node tools/firmar-actualizacion.js clave`).
+3. Sube los cuatro archivos a un release con el tag `v<versión>`.
 
 ## Créditos
 - Proyecto original: [Jeremy200045/XuperTV-webOS-Desktop](https://github.com/Jeremy200045/XuperTV-webOS-Desktop).

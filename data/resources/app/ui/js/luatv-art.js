@@ -602,10 +602,10 @@
     var info = window.xuperDesktopInfo || {};
     var card = el("div", "lua-card");
     function line(k, v) { var r = el("div", "lua-kv"); r.appendChild(el("span", "", k)); r.appendChild(el("b", "", v)); card.appendChild(r); }
-    line("Versión", "LuaTV (base " + (info.appVersion || "3.1.96") + ")");
+    line("Versión", "LuaTV " + (info.luatvVersion || "") + " (base " + (info.appVersion || "3.1.96") + ")");
     line("Motor", "Electron · Chromium " + ((navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || ""));
     line("Datos", "Favoritos, historial y ajustes se guardan solo en esta PC.");
-    line("Actualizaciones", "Desactivadas: las versiones del proyecto original reemplazarían LuaTV.");
+    line("Actualizaciones", "Desde GitHub (lxaany/luatv): Ajustes → Actualizaciones.");
     panel.appendChild(card);
 
     var keys = el("div", "lua-row");

@@ -319,7 +319,7 @@
     });
     var ctl = el("div", "lua-trailer-ctl");
     // con el mini reproductor de la TV en vivo sonando, el tráiler arranca siempre en silencio
-    var muted = !cfg.sound || !!mini;
+    var muted = !cfg.sound || !!mini || !!window.__luaRadioOn;   // tampoco encima de la radio
     // Volumen propio del tráiler (empieza silenciado salvo que se elija lo contrario en Ajustes)
     var trVol = Math.round(((window.LuaVolume && window.LuaVolume.get().volume) || 1) * 100) || 100;
     var snd = el("div", "lua-vol lua-vol-trailer");

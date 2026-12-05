@@ -25,6 +25,8 @@ const APP_ICON = IS_WIN ? path.join(__dirname, "build", "icon.ico") : path.join(
 })();
 
 const imageCache = require("./image-cache");
+const appUpdate = require("./app-update");
+const LUATV_VERSION = appUpdate.currentVersion();
 imageCache.registerScheme();
 
 const VALID_VIDEO_PROFILES = ["auto", "nvidia", "amd_intel", "opengl", "low_end"];
@@ -264,7 +266,7 @@ else {
       }
       function retry() {
         if (Date.now() - started > timeoutMs) {
-          return reject(new Error("El servicio local 3.1.96 no inició en el puerto " + process.env.XUPER_SERVICE_PORT));
+          return reject(new Error("El servicio local no inició en el puerto " + process.env.XUPER_SERVICE_PORT));
         }
         setTimeout(check, 250);
       }
@@ -289,7 +291,7 @@ else {
       icon: APP_ICON,
       webPreferences: {
         preload: path.join(__dirname, "preload.js"),
-        additionalArguments: ["--luatv-service-port=" + process.env.XUPER_SERVICE_PORT],
+        additionalArguments: ["--luatv-service-port=" + process.env.XUPER_SERVICE_PORT, "--luatv-version=" + LUATV_VERSION],
         nodeIntegration: false,
         contextIsolation: true,
         sandbox: true,
@@ -352,6 +354,8 @@ else {
     mainWindow.webContents.on("did-finish-load", () => {
       log("did-finish-load");
       revealWindow("did-finish-load");
+      // La versión nueva arrancó bien: ya no hace falta la copia de la anterior.
+      appUpdate.cleanupOld();
     });
     mainWindow.webContents.on("did-fail-load", (_e, code, desc, url) => {
       log("did-fail-load", code, desc, url);
@@ -438,7 +442,11 @@ else {
     }
   });
 
+  appUpdate.setLogger(log);
   app.whenReady().then(async () => {
+    // Una versión descargada que no se pudo instalar al cerrar (por ejemplo, si LuaTV se
+    // cerró de golpe) se instala ahora: update-helper.js cambia las carpetas y vuelve a abrir.
+    if (appUpdate.applyPending(true, true)) { app.exit(0); return; }
     try {
       const ffmpegPath = process.env.XUPER_FFMPEG_PATH || "";
       dlnaController = new (require("./desktop-dlna"))({ log, ffmpegPath });
@@ -598,8 +606,26 @@ else {
       });
       ipcMain.handle("xuper:app:relaunch", event => {
         if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado");
-        app.relaunch();
+        // Con una actualización lista, el reinicio lo hace update-helper.js después de cambiar
+        // las carpetas (app.relaunch abriría la app antes de que termine el cambio).
+        if (!appUpdate.applyPending(true)) app.relaunch();
         app.exit(0);
+        return { ok: true };
+      });
+
+      // Actualizaciones (app-update.js). Solo la página de LuaTV puede pedirlas.
+      const fromMain = event => { if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("No autorizado"); };
+      ipcMain.handle("luatv:update:check", event => { fromMain(event); return appUpdate.check(); });
+      ipcMain.handle("luatv:update:download", event => { fromMain(event); appUpdate.download(); return appUpdate.status(); });
+      ipcMain.handle("luatv:update:status", event => { fromMain(event); return appUpdate.status(); });
+      ipcMain.handle("luatv:update:restart", event => {
+        fromMain(event);
+        if (!appUpdate.pendingVersion()) return { ok: false };
+        quitting = true;
+        try { desktopService && desktopService.shutdown && desktopService.shutdown(); } catch (_) {}
+        try { dlnaController && dlnaController.shutdown && dlnaController.shutdown(); } catch (_) {}
+        appUpdate.applyPending(true);
+        setTimeout(() => app.exit(0), 150);
         return { ok: true };
       });
 
@@ -609,7 +635,7 @@ else {
       try { imageCache.install(userDataDir); } catch (err) { log("image-cache", err); }
       desktopService = require("./service/index.js");
       await waitForService(12000);
-      log("servicio local 3.1.96 listo en puerto " + process.env.XUPER_SERVICE_PORT);
+      log("LuaTV " + LUATV_VERSION + ": servicio local listo en puerto " + process.env.XUPER_SERVICE_PORT);
       await createWindow();
       createTray();
     } catch (err) {
@@ -629,6 +655,8 @@ else {
   app.on("before-quit", () => {
     if (quitting) return;
     quitting = true;
+    // Si hay una versión nueva descargada, se instala apenas LuaTV termine de cerrarse.
+    try { appUpdate.applyPending(false); } catch (_) {}
     try { tray && tray.destroy(); tray = null; } catch (_) {}
     try { dlnaController && dlnaController.shutdown && dlnaController.shutdown(); } catch (_) {}
     try { desktopService && desktopService.shutdown && desktopService.shutdown(); } catch (_) {}
