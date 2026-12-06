@@ -57,6 +57,13 @@ Para armarla desde el código, mira [Armar la app desde el código](#armar-la-ap
 - **TV en vivo** con guía de programación (XMLTV): qué dan ahora, qué sigue y guía completa con `G`.
 - **Radio en vivo**: miles de emisoras por país (directorio de radio-browser.info), búsqueda por nombre
   y "Mis radios". Pestaña Radio o tecla `R`.
+- **Servidores propios**: agrega tu servidor Xtream, listas M3U (enlace o archivo) o un catálogo en JSON
+  (Ajustes → Servidores propios). Cada uno es una pestaña con canales, películas y series; la contraseña
+  se guarda cifrada.
+- **TV Mundial**: canales abiertos de IPTV-Org y Free-TV por país y categoría.
+- **Sonido**: amplificador hasta 200 % y perfiles Voces, Cine y Nocturno (teclas `A` y `O`).
+- **Ahorro de datos**: limita la calidad a 720p, 480p o 360p (Ajustes → Mejora de video).
+- **Carátulas de respaldo** sin clave (TVMaze, Jikan, iTunes) para títulos sin imagen.
 - **Perfiles** con modo infantil, PIN y "¿Quién está viendo?".
 - **Buscador** con búsquedas recientes y filtros por tipo, género y año.
 - **Mini reproductor** del canal en vivo mientras navegas y **PiP** con la tecla `P`.

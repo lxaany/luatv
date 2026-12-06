@@ -270,7 +270,7 @@
     var st = state();
     hideNext();
     dismissedFor = epKey();
-    if (ep && st && st.playerItem && window.__xuper.playEpisode) window.__xuper.playEpisode(st.playerItem, ep);
+    if (ep && st && st.playerItem && window.__xuper.playEpisode) { markAdvance(); window.__xuper.playEpisode(st.playerItem, ep); }
   }
 
   function ensureIntro() {
@@ -338,6 +338,68 @@
   }).observe(app, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
   setTimeout(refresh, 1500);
 
+  /* ---------------------------------------------------------------------
+     Avance de capítulos seguro
+     Si un capítulo "termina" a los pocos segundos (señal que no arrancó o se cortó
+     enseguida), app.js pasaba al siguiente, que podía fallar igual: la serie
+     avanzaba sola capítulo tras capítulo. Un fin antes de los 15 s, o dentro de los
+     20 s del último avance, no pasa de capítulo: se reintenta una vez el actual.
+     (Los cortes a mitad de capítulo los atiende relayCutGuard en desktop-controls.js.)
+     --------------------------------------------------------------------- */
+  var lastAdvanceAt = 0, retriedFor = "";
+  function playerStatus(text) {
+    var s = document.getElementById("player-status");
+    if (!s) return;
+    s.textContent = text;
+    s.classList.add("is-active");
+    setTimeout(function () { if (s.textContent === text) s.classList.remove("is-active"); }, 4000);
+  }
+  document.addEventListener("ended", function (ev) {
+    var v = ev.target;
+    if (!v || v.id !== "player-video" || !playerActive()) return;
+    var st = state();
+    if (!st || st.playerMode !== "vod" || !st.playerEpisode) return;
+    var pos = curPos(), now = Date.now(), key = epKey();
+    if (pos >= 15 && now - lastAdvanceAt >= 20000) { lastAdvanceAt = now; return; }   // fin normal
+    ev.stopImmediatePropagation();
+    var x = window.__xuper;
+    if (retriedFor !== key && x && x.relayResume && x.relayResume()) { retriedFor = key; return; }
+    playerStatus("El capítulo se cortó al empezar. Prueba de nuevo o elige otro capítulo.");
+  }, true);
+  // El avance propio (cuenta regresiva, tecla N) también cuenta como avance.
+  function markAdvance() { lastAdvanceAt = Date.now(); }
+
+  /* ---------------------------------------------------------------------
+     Duración real de películas y capítulos sin duración en el catálogo
+     app.js estima 45 min / 1 h 45 si el portal no la manda (la barra quedaba mal).
+     El relay la pregunta al proxy (PTS del archivo): /dur/<id>.
+     --------------------------------------------------------------------- */
+  var durFor = "";
+  function catalogHasDuration(st) {
+    return !!((st.playerEpisode && parseDuration(st.playerEpisode.duration) > 60) ||
+      (st.playerItem && parseDuration(st.playerItem.duration) > 60) || window.__xuperStreamDuration > 60);
+  }
+  function askDuration(url, tries) {
+    var m = /^(http:\/\/127\.0\.0\.1:\d+)\/[st]\/([0-9a-f]+)\./.exec(url);
+    if (!m) return;
+    fetch(m[1] + "/dur/" + m[2]).then(function (r) { return r.json(); }).then(function (j) {
+      var v = document.getElementById("player-video");
+      if (!v || String(v.__xtRawSrc || "").indexOf(m[2]) < 0) return;
+      if (j && j.duration > 60) window.__xuperStreamDuration = j.duration;
+      else if (tries > 0) setTimeout(function () { askDuration(url, tries - 1); }, 2500);
+    }).catch(function () { if (tries > 0) setTimeout(function () { askDuration(url, tries - 1); }, 2500); });
+  }
+  document.addEventListener("loadedmetadata", function (ev) {
+    var v = ev.target;
+    if (!v || v.id !== "player-video") return;
+    var st = state(), raw = String(v.__xtRawSrc || "");
+    if (!st || st.playerMode !== "vod" || !/:\d+\/[st]\/[0-9a-f]+\./.test(raw)) return;
+    var id = raw.split("?")[0];
+    if (durFor === id || catalogHasDuration(st)) return;
+    durFor = id;
+    askDuration(raw, 3);
+  }, true);
+
   window.LuaWatch = {
     progressOf: progressOf, entryFor: entryFor, historyFor: historyFor,
     config: function () { return Object.assign({}, cfg); }, setConfig: setCfg,
@@ -346,7 +408,7 @@
     playNext: function () {
       var st = state(), nx = nextEpisode();
       if (!playerActive() || !nx || !st || !st.playerItem || !window.__xuper.playEpisode) return false;
-      hideNext(); dismissedFor = epKey();
+      hideNext(); dismissedFor = epKey(); markAdvance();
       window.__xuper.playEpisode(st.playerItem, nx);
       return true;
     },

@@ -94,6 +94,8 @@
   }
   function feedback() {
     var text = state.m || state.v === 0 ? "Sin sonido" : "Volumen " + percent() + " %";
+    var extra = window.LuaAudio && window.LuaAudio.label ? window.LuaAudio.label() : "";
+    if (extra && !(state.m || state.v === 0)) text += " · " + extra;
     if (playerActive() && window.pcPlayerOsd) { window.pcPlayerOsd(iconFor(), text); return; }
     if (!toast) {
       toast = el("div", "lua-vol-toast");

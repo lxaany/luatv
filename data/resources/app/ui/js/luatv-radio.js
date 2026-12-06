@@ -320,6 +320,7 @@
   function openRadio() {
     ensureLayer();
     if (layer.classList.contains("is-open")) return;
+    if (window.LuaSources && window.LuaSources.isOpen()) window.LuaSources.close();
     prevFocus = document.querySelector(".is-focused");
     layer.classList.add("is-open");
     document.body.classList.add("lua-radio-open");

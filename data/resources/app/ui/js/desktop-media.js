@@ -161,6 +161,17 @@
           return Number(lv && lv.height || 0) > 0 || Number(lv && lv.width || 0) > 0;
         });
         var best = pickHighestVideoLevel(hls);
+        // LuaTV: Ahorro de datos (Ajustes → Mejora de video): no pasar de la altura elegida
+        var cap = 0;
+        try { cap = Number(localStorage.getItem("luatv.datasaver")) || 0; } catch (_) {}
+        if (cap > 0 && videoLevels.length > 1) {
+          var capIdx = -1, capH = 0;
+          (hls.levels || []).forEach(function (lv, idx) {
+            var h = Number(lv && lv.height || 0);
+            if (h > 0 && h <= cap && h > capH) { capH = h; capIdx = idx; }
+          });
+          if (capIdx >= 0) { try { hls.autoLevelCapping = capIdx; } catch (_) {} best = capIdx; }
+        }
         if (best >= 0) {
           if (videoLevels.length > 1) {
             try { hls.nextLevel = best; } catch (_) {}

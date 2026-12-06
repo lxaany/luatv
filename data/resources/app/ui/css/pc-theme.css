@@ -1281,6 +1281,8 @@ html body #screen-settings .pl-title { font-size: 44px !important; font-weight: 
 html body #screen-settings .pl-tip { font-size: 21px !important; line-height: 1.5 !important; color: #b3b3b3 !important; margin: 0 0 30px !important; }
 html body #screen-settings .pl-label { font-size: 26px !important; font-weight: 700 !important; margin: 0 0 14px !important; }
 html body #screen-settings .pl-note { font-size: 20px !important; margin: 16px 0 0 !important; }
+/* El interruptor +18 es una imagen de fondo sin contenido: con width/height auto (regla de arriba) quedaba en 0x0 y no se veía ni se podía tocar */
+html body #screen-settings .settings-panel:has(.pl-title) > .sp-switch { display: block !important; width: 106px !important; height: 46px !important; cursor: pointer; }
 html body #screen-settings .account-action-btn.is-focused,
 html body #screen-settings .account-action-btn.is-focused * { color: #000 !important; -webkit-text-fill-color: #000 !important; }
 /* Fuentes y listas: sin la tarjeta publicitaria, en flujo */

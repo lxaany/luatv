@@ -59,7 +59,8 @@
   function syncTabs() {
     var tabs = document.getElementById("home-tabs");
     if (!tabs) return;
-    $all(".tab-item .tab-title", tabs).forEach(function (t) {
+    // Las pestañas agregadas por LuaTV (servidores propios, TV Mundial, Radio) ya traen su nombre.
+    $all(".tab-item:not(.lua-nav-src):not(.lua-nav-radio):not(.pc-nav-extra) .tab-title", tabs).forEach(function (t) {
       var raw = (t.getAttribute("data-pc-raw") || t.textContent || "").trim();
       if (!t.getAttribute("data-pc-raw")) t.setAttribute("data-pc-raw", raw);
       var nice = TAB_NAMES[raw.toUpperCase()] || (raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase());
@@ -364,6 +365,39 @@
       if (delta) try { page.scrollBy({ top: delta, behavior: "smooth" }); } catch (_) { page.scrollTop += delta; }
     }, 240);
   }
+
+  /* Arrastrar las filas de pósters con el mouse o con el dedo (pantallas táctiles).
+     Un arrastre de más de 6 px no cuenta como clic. El lienzo está escalado: el
+     desplazamiento se pasa a unidades de 1920×1080. */
+  (function railDrag() {
+    var drag = null, blockClickUntil = 0;
+    document.addEventListener("dragstart", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("#home-pages .catalog-rail")) ev.preventDefault();
+    }, true);
+    document.addEventListener("pointerdown", function (ev) {
+      if (ev.button) return;
+      var rail = ev.target && ev.target.closest ? ev.target.closest("#home-pages .catalog-rail") : null;
+      if (!rail || (ev.target.closest && ev.target.closest(".pc-rail-arrow"))) return;
+      drag = { el: rail, id: ev.pointerId, x: ev.clientX, start: rail.scrollLeft, moved: false };
+    }, true);
+    window.addEventListener("pointermove", function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var dx = ev.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; drag.el.classList.add("is-dragging"); }
+      if (drag.moved) { drag.el.scrollLeft = drag.start - dx / (appScale() || 1); ev.preventDefault(); }
+    }, true);
+    function end() {
+      if (!drag) return;
+      if (drag.moved) { blockClickUntil = Date.now() + 250; setTimeout(placeRailNav, 60); }
+      drag.el.classList.remove("is-dragging");
+      drag = null;
+    }
+    window.addEventListener("pointerup", end, true);
+    window.addEventListener("pointercancel", end, true);
+    document.addEventListener("click", function (ev) {
+      if (Date.now() < blockClickUntil) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+    }, true);
+  })();
 
   var railNav = null, railNavTarget = null;
   function buildRailNav() {

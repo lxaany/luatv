@@ -186,10 +186,18 @@
       return null;
     };
   }
+  /* Control parental: el contenido +18 se muestra solo si está activado en Ajustes → Control
+     parental (estado de app.js, window.X.adultEnabled) y el perfil no es infantil. */
+  var ADULT_RE = /(^|[^a-z])(xxx|adult[oa]?s?|porno?|sex|erotic[oa]?|onlyfans|hentai|18\+|\+18)([^a-z]|$)/i;
+  function adultOk() {
+    return !!(window.X && window.X.adultEnabled) && !document.documentElement.classList.contains("lua-kids");
+  }
+  function isAdult(text) { return ADULT_RE.test(String(text || "")); }
+
   window.LuaKit = {
     el: el, get: get, set: set, button: button, toggle: toggle, choice: choice, input: input,
     status: status, onShow: onShow, basePanel: basePanel, card: card,
     panel: panel, panels: panels, svc: svc, screen: screen, playerActive: playerActive,
-    isTyping: isTyping, sendKey: sendKey
+    isTyping: isTyping, sendKey: sendKey, adultOk: adultOk, isAdult: isAdult
   };
 })();

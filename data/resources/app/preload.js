@@ -29,6 +29,12 @@ contextBridge.exposeInMainWorld("xuperDesktopInfo", Object.freeze({
   openGpuPanel: vendor => ipcRenderer.invoke("luatv:gpu:open-panel", String(vendor || "")),
   getDesktopOptions: () => ipcRenderer.invoke("luatv:desktop:get"),
   setDesktopOptions: payload => ipcRenderer.invoke("luatv:desktop:set", payload),
+  sources: Object.freeze({
+    list: () => ipcRenderer.invoke("luatv:sources:list"),
+    save: payload => ipcRenderer.invoke("luatv:sources:save", payload),
+    remove: id => ipcRenderer.invoke("luatv:sources:remove", { id: String(id || "") }),
+    move: (id, delta) => ipcRenderer.invoke("luatv:sources:move", { id: String(id || ""), delta: Number(delta) || 0 })
+  }),
   updates: Object.freeze({
     check: () => ipcRenderer.invoke("luatv:update:check"),
     download: () => ipcRenderer.invoke("luatv:update:download"),

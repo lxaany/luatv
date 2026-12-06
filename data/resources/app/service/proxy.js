@@ -857,6 +857,16 @@ function ensureLocInfo(e, cb) {
     });
   });
 }
+/* LuaTV: duración real (PTS final - PTS inicial) de una película por token; 0 si no se sabe. */
+function durationOf(token, maxMs, cb) {
+  var e = tokens[token], done = !1;
+  function fin(v) { if (!done) { done = !0; clearTimeout(timer); cb(v || 0); } }
+  var timer = setTimeout(function () { fin(0); }, maxMs || 6e3);
+  if (!e || e.isLive || -1 !== String(e.url || "").indexOf(".m3u8")) return fin(0);
+  ensureLocInfo(e, function (info) {
+    fin(info && info.dur > 60 && info.dur < 86400 ? Math.round(info.dur) : 0);
+  });
+}
 function sendVirtualHls(e, t, r, n) {
   sourceLength(n, function (o, s) {
     if (o)
@@ -1437,6 +1447,7 @@ module.exports = {
   },
   killActiveStreams: killActiveStreams,
   locate: locate,
+  duration: durationOf,
   close: function (callback) {
     killActiveStreams();
     if (!server) { if (callback) callback(); return; }

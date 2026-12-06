@@ -363,6 +363,15 @@
         else st1.set("Activo. Se nota al reproducir un video en pantalla completa.", "ok");
       }
 
+      // --- Ahorro de datos (calidad máxima). Lo aplican el relay (q=) y hls.js (desktop-media.js).
+      var cData = K.card("Ahorro de datos",
+        "Para conexiones lentas o con datos limitados. Las películas y series se recodifican a esa altura como máximo (usa más el procesador) y en la TV en vivo se elige una calidad que no la supere. Nunca sube la calidad: un video de 720p sigue en 720p.");
+      cData.appendChild(K.choice("Calidad máxima", "Se aplica desde el próximo video o canal.",
+        [{ v: 0, label: "Original" }, { v: 720, label: "720p" }, { v: 480, label: "480p" }, { v: 360, label: "360p" }],
+        function () { var n = 0; try { n = Number(localStorage.getItem("luatv.datasaver")) || 0; } catch (_) {} return n; },
+        function (v) { try { if (v) localStorage.setItem("luatv.datasaver", String(v)); else localStorage.removeItem("luatv.datasaver"); } catch (_) {} }));
+      panel.appendChild(cData);
+
       // --- 2) mejora del driver
       var c2 = K.card("Mejora con IA de tu tarjeta gráfica");
       var gpuLine = el("p", "lua-sub", "Detectando tarjeta gráfica…");

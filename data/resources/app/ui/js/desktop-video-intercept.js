@@ -132,6 +132,17 @@
           window.__xtFixVideoActive = true;
           window.__xtFixBase = str.split("?")[0];
         }
+        // LuaTV: Ahorro de datos → el relay recodifica a esa altura como máximo (q=720/480/360)
+        if (str && /^http:\/\/127\.0\.0\.1:8795\/s\//i.test(str)) {
+          var dsCap = 0;
+          try { dsCap = Number(localStorage.getItem("luatv.datasaver")) || 0; } catch (_) {}
+          try {
+            var uQ = new URL(str);
+            if (dsCap === 720 || dsCap === 480 || dsCap === 360) uQ.searchParams.set("q", String(dsCap));
+            else uQ.searchParams.delete("q");
+            str = uQ.toString();
+          } catch (_) {}
+        }
         if (window.__xtFixVideoActive && str && /^http:\/\/127\.0\.0\.1:8795\/s\//i.test(str) && !/[?&]h264=1(?:&|$)/i.test(str)) {
           str += (str.indexOf("?") >= 0 ? "&" : "?") + "h264=1";
         }
@@ -171,13 +182,14 @@
     });
   }
 
-  // LuaTV: el escalado por GPU (luatv-upscale.js) lee los cuadros del video con WebGL; un video de
+  // LuaTV: el escalado por GPU (luatv-upscale.js) lee los cuadros del video con WebGL y el amplificador
+  // (luatv-audio.js) procesa su sonido con Web Audio; un video de
   // otro origen sin CORS no se puede leer. El relay y el proxy locales responden con
   // Access-Control-Allow-Origin *, así que solo a ellos se les pide en modo CORS (y solo con la
   // función activa: un servidor remoto sin CORS dejaría de cargar).
   function applyCors(el, url) {
     try {
-      if (window.__luaUpscaleCors && /^http:\/\/127\.0\.0\.1:\d+\//.test(String(url || ""))) {
+      if ((window.__luaUpscaleCors || window.__luaAudioCors) && /^http:\/\/127\.0\.0\.1:\d+\//.test(String(url || ""))) {
         if (el.crossOrigin !== "anonymous") el.crossOrigin = "anonymous";
       } else if (el.hasAttribute("crossorigin")) {
         el.removeAttribute("crossorigin");

@@ -634,6 +634,12 @@ else {
       installApiTokenHeader();
       try { imageCache.install(userDataDir); } catch (err) { log("image-cache", err); }
       desktopService = require("./service/index.js");
+      try {
+        require("./sources-store").install({
+          ipcMain, userDataDir, log,
+          isMainSender: event => !!mainWindow && event.sender === mainWindow.webContents
+        });
+      } catch (err) { log("sources", err); }
       await waitForService(12000);
       log("LuaTV " + LUATV_VERSION + ": servicio local listo en puerto " + process.env.XUPER_SERVICE_PORT);
       await createWindow();

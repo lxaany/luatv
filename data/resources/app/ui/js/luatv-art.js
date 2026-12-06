@@ -578,6 +578,8 @@
     }));
     cache.appendChild(crow);
     panel.appendChild(cache);
+    // Carátulas de respaldo sin clave (luatv-sources.js)
+    if (window.LuaPosterFallback) { try { panel.appendChild(window.LuaPosterFallback.card()); } catch (_) {} }
 
     refreshStatus();
     loadStats();
