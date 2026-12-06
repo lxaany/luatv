@@ -2,7 +2,7 @@
   "name": "luatv-pc",
   "productName": "LuaTV",
   "version": "3.1.97",
-  "luatvVersion": "1.2.1",
+  "luatvVersion": "1.3.0",
   "pcVersion": "2.0.0",
   "description": "LuaTV — app de streaming para Windows (TV en vivo, películas y series).",
   "main": "main.js",
